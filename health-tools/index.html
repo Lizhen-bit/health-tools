@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,user-scalable=no">
+<title>人体维修指南 · 健康工具箱</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body {
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    background:#f0f4f5;
+    min-height:100vh;
+    padding-bottom:40px;
+  }
+  .header {
+    background:#0a4a4a;
+    background:linear-gradient(135deg,#0a4a4a,#0d5c52);
+    color:#fff;
+    padding:36px 20px 28px;
+    text-align:center;
+  }
+  .header h1 { font-size:22px; letter-spacing:1px; }
+  .header p { font-size:13px; opacity:.85; margin-top:8px; }
+  .grid {
+    display:flex;
+    flex-wrap:wrap;
+    padding:16px 12px 0;
+    max-width:480px;
+    margin:0 auto;
+  }
+  .card {
+    width:calc(50% - 8px);
+    margin:4px;
+    background:#fff;
+    border-radius:14px;
+    padding:18px 14px 16px;
+    text-decoration:none;
+    display:block;
+    box-shadow:0 2px 8px rgba(10,74,74,.08);
+  }
+  .card:active { opacity:.7; }
+  .card .icon { font-size:30px; }
+  .card .name { font-size:16px; color:#1a3a3a; font-weight:600; margin-top:10px; }
+  .card .desc { font-size:11px; color:#8aa0a0; margin-top:4px; line-height:1.4; }
+  .card.hl { background:#0a4a4a; }
+  .card.hl .name { color:#fff; }
+  .card.hl .desc { color:rgba(255,255,255,.7); }
+  .footer {
+    text-align:center;
+    font-size:11px;
+    color:#9ab0b0;
+    margin-top:28px;
+    line-height:1.8;
+    padding:0 20px;
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>🧰 健康工具箱</h1>
+  <p>人体维修指南 · 实用健康管理工具</p>
+</div>
+
+<div class="grid">
+  <a class="card hl" href="bill-checker/index.html">
+    <div class="icon">🏥</div>
+    <div class="name">住院费用分析</div>
+    <div class="desc">拍照上传清单 · 智能识别 · 价格比对</div>
+  </a>
+  <a class="card" href="medication/index.html">
+    <div class="icon">💊</div>
+    <div class="name">用药管家</div>
+    <div class="desc">多药物多时段提醒 · 服药打卡</div>
+  </a>
+  <a class="card" href="hypertension/index.html">
+    <div class="icon">🩺</div>
+    <div class="name">高血压管理</div>
+    <div class="desc">血压记录 · 趋势追踪 · 风险提示</div>
+  </a>
+  <a class="card" href="heart-failure/index.html">
+    <div class="icon">❤️</div>
+    <div class="name">心力衰竭管理</div>
+    <div class="desc">体重·症状监测 · 液体管理</div>
+  </a>
+  <a class="card" href="diabetes/index.html">
+    <div class="icon">🩸</div>
+    <div class="name">糖尿病管理</div>
+    <div class="desc">血糖记录 · 控糖目标 · 饮食参考</div>
+  </a>
+  <a class="card" href="report/index.html">
+    <div class="icon">📋</div>
+    <div class="name">检查报告解读</div>
+    <div class="desc">180+项指标 · 15个分类解读</div>
+  </a>
+  <a class="card" href="lab-archive/index.html">
+    <div class="icon">📂</div>
+    <div class="name">化验单存档</div>
+    <div class="desc">拍照存查 · 历史对比</div>
+  </a>
+  <a class="card" href="symptom/index.html">
+    <div class="icon">🔎</div>
+    <div class="name">症状自查</div>
+    <div class="desc">什么症状挂什么科</div>
+  </a>
+  <a class="card" href="hospital-rank/index.html">
+    <div class="icon">🏆</div>
+    <div class="name">医院专科排行</div>
+    <div class="desc">三甲医院 · 按科室查排名</div>
+  </a>
+</div>
+
+<div class="footer">
+  数据仅保存在您自己的手机浏览器中，不会上传服务器<br>
+  本工具仅供健康参考，不能替代专业诊疗 · 急诊请拨120
+</div>
+
+</body>
+</html>

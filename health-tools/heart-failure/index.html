@@ -1,0 +1,820 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>心力衰竭管理 - 人体维修指南</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif; background:#f5f7fa; color:#333; padding-bottom:80px; }
+
+.header { background:linear-gradient(135deg, #3498db 0%, #2c3e50 100%); color:white; padding:20px 16px 60px; position:relative; }
+.header h1 { font-size:20px; font-weight:600; }
+.header p { font-size:13px; opacity:0.9; margin-top:4px; }
+
+/* 体重卡片 */
+.weight-card { background:white; border-radius:16px; margin:-40px 16px 16px; padding:20px; box-shadow:0 4px 20px rgba(0,0,0,0.08); position:relative; z-index:10; }
+.weight-display { display:flex; align-items:baseline; justify-content:center; gap:4px; margin:16px 0; }
+.weight-number { font-size:56px; font-weight:700; color:#3498db; line-height:1; }
+.weight-unit { font-size:16px; color:#999; }
+.weight-label { text-align:center; color:#666; font-size:14px; margin-bottom:8px; }
+.weight-change { text-align:center; font-size:14px; margin-bottom:16px; }
+.weight-up { color:#e74c3c; }
+.weight-down { color:#27ae60; }
+.weight-stable { color:#f39c12; }
+
+/* 预警卡片 */
+.alert-card { background:white; border-radius:16px; margin:16px; padding:16px 20px; box-shadow:0 2px 8px rgba(0,0,0,0.05); display:none; border-left:4px solid #e74c3c; }
+.alert-card.active { display:block; }
+.alert-card.warning { border-left-color:#f39c12; }
+.alert-title { font-size:15px; font-weight:600; margin-bottom:6px; }
+.alert-desc { font-size:13px; color:#666; line-height:1.6; }
+
+/* 功能按钮 */
+.quick-actions { display:grid; grid-template-columns:repeat(4, 1fr); gap:12px; padding:0 16px; margin-bottom:16px; }
+.quick-btn { background:white; border-radius:12px; padding:16px 8px; text-align:center; box-shadow:0 2px 8px rgba(0,0,0,0.05); cursor:pointer; transition:transform 0.2s; }
+.quick-btn:active { transform:scale(0.95); }
+.quick-btn .icon { font-size:28px; margin-bottom:8px; }
+.quick-btn .label { font-size:12px; color:#666; }
+
+/* 记录表单 */
+.record-form { background:white; border-radius:16px; margin:16px; padding:20px; box-shadow:0 2px 8px rgba(0,0,0,0.05); display:none; }
+.record-form.active { display:block; }
+.form-title { font-size:16px; font-weight:600; margin-bottom:16px; display:flex; justify-content:space-between; align-items:center; }
+.form-title .close-btn { background:none; border:none; font-size:20px; color:#999; cursor:pointer; }
+.input-group { margin-bottom:16px; }
+.input-group label { display:block; font-size:14px; color:#666; margin-bottom:6px; }
+.input-group input, .input-group select, .input-group textarea { width:100%; padding:12px; border:1px solid #e0e0e0; border-radius:8px; font-size:16px; outline:none; transition:border-color 0.2s; }
+.input-group input:focus, .input-group select:focus { border-color:#3498db; }
+.submit-btn { width:100%; padding:14px; background:linear-gradient(135deg, #3498db 0%, #2c3e50 100%); color:white; border:none; border-radius:10px; font-size:16px; font-weight:600; cursor:pointer; }
+
+/* 历史记录 */
+.history-section { padding:0 16px; }
+.section-title { font-size:16px; font-weight:600; margin:20px 0 12px; display:flex; justify-content:space-between; align-items:center; }
+.history-list { background:white; border-radius:16px; overflow:hidden; box-shadow:0 2px 8px rgba(0,0,0,0.05); }
+.history-item { padding:16px; border-bottom:1px solid #f0f0f0; display:flex; justify-content:space-between; align-items:center; }
+.history-item:last-child { border-bottom:none; }
+.history-item .weight-val { font-size:18px; font-weight:600; color:#3498db; }
+.history-item .time { font-size:13px; color:#999; }
+.history-item .change-tag { font-size:12px; padding:4px 10px; border-radius:12px; }
+
+/* NYHA问卷 */
+.nyha-section { background:white; border-radius:16px; margin:16px; padding:20px; box-shadow:0 2px 8px rgba(0,0,0,0.05); display:none; }
+.nyha-question { margin-bottom:20px; }
+.nyha-q-title { font-size:15px; font-weight:500; margin-bottom:10px; }
+.nyha-options { display:grid; gap:8px; }
+.nyha-option { padding:12px 16px; border:1px solid #e0e0e0; border-radius:8px; cursor:pointer; font-size:14px; transition:all 0.2s; }
+.nyha-option.selected { border-color:#3498db; background:#ebf5fb; }
+.nyha-result { margin-top:16px; padding:16px; border-radius:12px; display:none; }
+.nyha-result.active { display:block; }
+.nyha-class-I { background:#d4edda; color:#155724; }
+.nyha-class-II { background:#fff3cd; color:#856404; }
+.nyha-class-III { background:#f8d7da; color:#721c24; }
+.nyha-class-IV { background:#721c24; color:white; }
+
+/* 症状自评 */
+.symptom-section { background:white; border-radius:16px; margin:16px; padding:20px; box-shadow:0 2px 8px rgba(0,0,0,0.05); display:none; }
+.symptom-list { display:grid; gap:12px; }
+.symptom-item { display:flex; align-items:center; gap:12px; padding:12px; border:1px solid #e0e0e0; border-radius:8px; cursor:pointer; }
+.symptom-item.checked { border-color:#3498db; background:#ebf5fb; }
+.symptom-item input { display:none; }
+.symptom-icon { font-size:24px; }
+.symptom-name { font-size:14px; flex:1; }
+.symptom-check { width:24px; height:24px; border:2px solid #e0e0e0; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:16px; }
+.symptom-item.checked .symptom-check { background:#3498db; border-color:#3498db; color:white; }
+
+/* 统计卡片 */
+.stats-grid { display:grid; grid-template-columns:repeat(2, 1fr); gap:12px; padding:0 16px; margin-bottom:16px; }
+.stat-card { background:white; border-radius:12px; padding:16px; box-shadow:0 2px 8px rgba(0,0,0,0.05); }
+.stat-label { font-size:12px; color:#999; margin-bottom:4px; }
+.stat-value { font-size:24px; font-weight:700; color:#3498db; }
+.stat-unit { font-size:12px; color:#999; }
+
+/* 底部导航 */
+.bottom-nav { position:fixed; bottom:0; left:0; right:0; background:white; border-top:1px solid #e0e0e0; display:flex; justify-content:space-around; padding:8px 0; z-index:100; }
+.nav-item { text-align:center; cursor:pointer; padding:4px; flex:1; }
+.nav-item .nav-icon { font-size:24px; margin-bottom:2px; }
+.nav-item .nav-label { font-size:11px; color:#999; }
+.nav-item.active .nav-label { color:#3498db; font-weight:600; }
+
+/* 空状态 */
+.empty-state { text-align:center; padding:40px 20px; color:#999; }
+.empty-icon { font-size:48px; margin-bottom:16px; }
+.empty-text { font-size:14px; }
+
+/*  charts */
+.chart-container { background:white; border-radius:16px; padding:16px; box-shadow:0 2px 8px rgba(0,0,0,0.05); margin:16px; }
+</style>
+</head>
+<body>
+
+<!-- 顶部导航 -->
+<div class="header">
+  <h1>❤️ 心力衰竭管理</h1>
+  <p>体重日检，守护心功能</p>
+</div>
+
+<!-- 当前体重卡片 -->
+<div class="weight-card" id="weightCard">
+  <div class="weight-label">最近一次体重</div>
+  <div class="weight-display">
+    <span class="weight-number" id="lastWeight">--</span>
+    <span class="weight-unit">kg</span>
+  </div>
+  <div class="weight-change" id="weightChange">--</div>
+  <div class="weight-label" id="lastWeightTime" style="margin-top:8px;">--</div>
+</div><div id="syncBar" style="background:#f0f8ff;padding:10px 16px;display:flex;align-items:center;gap:8px;font-size:13px;border-bottom:1px solid #bde0fe;">
+  <span style="color:#0a4a4a;white-space:nowrap;">用户码：</span>
+  <input id="userCodeInput" type="text" placeholder="输入后保存" style="flex:1;padding:6px 10px;border:1px solid #bde0fe;border-radius:6px;font-size:13px;" />
+  <button onclick="saveUserCode()" style="background:#0a4a4a;color:white;border:none;padding:6px 12px;border-radius:6px;font-size:13px;cursor:pointer;white-space:nowrap;">保存</button>
+  <button onclick="syncToCloud()" style="background:#27ae60;color:white;border:none;padding:6px 12px;border-radius:6px;font-size:13px;cursor:pointer;white-space:nowrap;">⬆上传</button>
+  <button onclick="syncFromCloud()" style="background:#3498db;color:white;border:none;padding:6px 12px;border-radius:6px;font-size:13px;cursor:pointer;white-space:nowrap;">⬇下载</button>
+</div>
+
+
+<!-- 预警提示 -->
+<div class="alert-card" id="weightAlert">
+  <div class="alert-title">⚠️ 体重预警</div>
+  <div class="alert-desc" id="weightAlertDesc"></div>
+</div>
+
+<div class="alert-card warning" id="symptomAlert" style="display:none;">
+  <div class="alert-title">🚨 症状预警</div>
+  <div class="alert-desc" id="symptomAlertDesc"></div>
+</div>
+
+<!-- 数据统计 -->
+<div class="stats-grid">
+  <div class="stat-card">
+    <div class="stat-label">基线体重</div>
+    <div class="stat-value" id="baselineWeight">--</div>
+    <div class="stat-unit">kg</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">3日体重变化</div>
+    <div class="stat-value" id="3dayChange">--</div>
+    <div class="stat-unit">kg</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">记录天数</div>
+    <div class="stat-value" id="recordDays">0</div>
+    <div class="stat-unit">天</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">NYHA分级</div>
+    <div class="stat-value" id="nyhaLevel">--</div>
+    <div class="stat-unit"></div>
+  </div>
+</div>
+
+<!-- 快捷操作 -->
+<div class="quick-actions">
+  <div class="quick-btn" onclick="showWeightForm()">
+    <div class="icon">⚖️</div>
+    <div class="label">记录体重</div>
+  </div>
+  <div class="quick-btn" onclick="showNYHA()">
+    <div class="icon">📋</div>
+    <div class="label">NYHA问卷</div>
+  </div>
+  <div class="quick-btn" onclick="showSymptom()">
+    <div class="icon">🩺</div>
+    <div class="label">症状自评</div>
+  </div>
+  <div class="quick-btn" onclick="showTrend()">
+    <div class="icon">📊</div>
+    <div class="label">体重趋势</div>
+  </div>
+</div>
+
+<!-- 体重记录表单 -->
+<div class="record-form" id="weightForm">
+  <div class="form-title">
+    记录体重
+    <button class="close-btn" onclick="hideWeightForm()">✕</button>
+  </div>
+  <form onsubmit="saveWeight(event)">
+    <div class="input-group">
+      <label>体重 (kg)</label>
+      <input type="number" id="weightInput" step="0.1" min="20" max="200" required placeholder="如：65.5">
+    </div>
+    <div class="input-group">
+      <label>测量时间</label>
+      <input type="datetime-local" id="weightTimeInput" required>
+    </div>
+    <div class="input-group">
+      <label>是否同时测量</label>
+      <select id="measureTogether">
+        <option value="否">仅体重</option>
+        <option value="是">同时测量血压</option>
+      </select>
+    </div>
+    <div class="input-group" id="bpInputGroup" style="display:none;">
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+        <div>
+          <label>收缩压 (mmHg)</label>
+          <input type="number" id="sysInput" min="60" max="250" placeholder="120">
+        </div>
+        <div>
+          <label>舒张压 (mmHg)</label>
+          <input type="number" id="diaInput" min="40" max="150" placeholder="80">
+        </div>
+      </div>
+    </div>
+    <div class="input-group">
+      <label>备注</label>
+      <textarea id="weightNote" rows="3" placeholder="如：晨起空腹、水肿情况"></textarea>
+    </div>
+    <button type="submit" class="submit-btn">保存记录</button>
+  </form>
+</div>
+
+<!-- NYHA问卷 -->
+<div class="nyha-section" id="nyhaSection">
+  <div class="form-title">
+    NYHA心功能分级问卷
+    <button class="close-btn" onclick="hideNYHA()">✕</button>
+  </div>
+  <div class="nyha-question">
+    <div class="nyha-q-title">1. 您在日常活动中是否出现呼吸困难？</div>
+    <div class="nyha-options">
+      <div class="nyha-option" onclick="selectNYHA(1, this)">无呼吸困难，日常活动不受限</div>
+      <div class="nyha-option" onclick="selectNYHA(2, this)">一般活动（如快走、爬楼）时有呼吸困难</div>
+      <div class="nyha-option" onclick="selectNYHA(3, this)">轻微活动（如慢走、洗漱）时即感呼吸困难</div>
+      <div class="nyha-option" onclick="selectNYHA(4, this)">安静休息时也感呼吸困难，不能平卧</div>
+    </div>
+  </div>
+  <div class="nyha-result" id="nyhaResult">
+    <div style="font-size:16px; font-weight:600; margin-bottom:8px;" id="nyhaResultTitle"></div>
+    <div style="font-size:14px; line-height:1.6;" id="nyhaResultDesc"></div>
+  </div>
+</div>
+
+<!-- 症状自评 -->
+<div class="symptom-section" id="symptomSection">
+  <div class="form-title">
+    症状自评
+    <button class="close-btn" onclick="hideSymptom()">✕</button>
+  </div>
+  <div style="font-size:13px; color:#999; margin-bottom:16px;">请勾选目前存在的症状（可多选）</div>
+  <div class="symptom-list" id="symptomList">
+    <div class="symptom-item" onclick="toggleSymptom(this, '端坐呼吸')">
+      <div class="symptom-icon">😰</div>
+      <div class="symptom-name">端坐呼吸（不能平卧）</div>
+      <div class="symptom-check"></div>
+    </div>
+    <div class="symptom-item" onclick="toggleSymptom(this, '夜间阵发性呼吸困难')">
+      <div class="symptom-icon">🌙</div>
+      <div class="symptom-name">夜间阵发性呼吸困难</div>
+      <div class="symptom-check"></div>
+    </div>
+    <div class="symptom-item" onclick="toggleSymptom(this, '下肢水肿')">
+      <div class="symptom-icon">🦵</div>
+      <div class="symptom-name">下肢水肿</div>
+      <div class="symptom-check"></div>
+    </div>
+    <div class="symptom-item" onclick="toggleSymptom(this, '腹胀')">
+      <div class="symptom-icon">🍽️</div>
+      <div class="symptom-name">腹胀、食欲不振</div>
+      <div class="symptom-check"></div>
+    </div>
+    <div class="symptom-item" onclick="toggleSymptom(this, '乏力')">
+      <div class="symptom-icon">😴</div>
+      <div class="symptom-name">乏力、疲倦</div>
+      <div class="symptom-check"></div>
+    </div>
+    <div class="symptom-item" onclick="toggleSymptom(this, '咳嗽')">
+      <div class="symptom-icon">😷</div>
+      <div class="symptom-name">咳嗽、咳粉红色泡沫痰</div>
+      <div class="symptom-check"></div>
+    </div>
+  </div>
+  <button class="submit-btn" style="margin-top:16px;" onclick="submitSymptoms()">提交自评</button>
+</div>
+
+<!-- 体重趋势图 -->
+<div class="chart-container" id="trendChart" style="display:none;">
+  <canvas id="weightChart"></canvas>
+</div>
+
+<!-- 历史记录 -->
+<div class="history-section">
+  <div class="section-title">体重记录历史</div>
+  <div class="history-list" id="historyList">
+    <div class="empty-state">
+      <div class="empty-icon">⚖️</div>
+      <div class="empty-text">暂无记录，点击上方"记录体重"开始</div>
+    </div>
+  </div>
+</div>
+
+<!-- 底部导航 -->
+<div class="bottom-nav">
+  <div class="nav-item active" onclick="switchTab('home')">
+    <div class="nav-icon">🏠</div>
+    <div class="nav-label">首页</div>
+  </div>
+  <div class="nav-item" onclick="switchTab('history')">
+    <div class="nav-icon">📋</div>
+    <div class="nav-label">记录</div>
+  </div>
+  <div class="nav-item" onclick="switchTab('trend')">
+    <div class="nav-icon">📊</div>
+    <div class="nav-label">趋势</div>
+  </div>
+  <div class="nav-item" onclick="switchTab('nyha')">
+    <div class="nav-icon">❤️</div>
+    <div class="nav-label">NYHA</div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+// ============ 数据初始化 ============
+let weightRecords = JSON.parse(localStorage.getItem('weightRecords') || '[]');
+let selectedSymptoms = [];
+let weightChartInstance = null;
+
+// ============ 页面加载 ============
+window.onload = function() {
+  const now = new Date();
+  const tzOffset = now.getTimezoneOffset() * 60000;
+  const localISO = new Date(now - tzOffset).toISOString().slice(0, 16);
+  document.getElementById('weightTimeInput').value = localISO;
+  
+  document.getElementById('measureTogether').addEventListener('change', function() {
+    document.getElementById('bpInputGroup').style.display = this.value === '是' ? 'block' : 'none';
+  });
+  
+  loadLastWeight();
+  loadStats();
+  loadHistory();
+  checkWeightAlert();
+};
+
+// ============ 加载最近体重 ============
+function loadLastWeight() {
+  if (weightRecords.length === 0) return;
+  
+  const last = weightRecords[weightRecords.length - 1];
+  document.getElementById('lastWeight').textContent = last.weight;
+  document.getElementById('lastWeightTime').textContent = formatTime(last.time);
+  
+  // 计算变化
+  if (weightRecords.length >= 2) {
+    const prev = weightRecords[weightRecords.length - 2];
+    const change = (last.weight - prev.weight).toFixed(1);
+    const changeEl = document.getElementById('weightChange');
+    if (change > 0) {
+      changeEl.innerHTML = `较前次 <span class="weight-up">↑ ${change} kg</span>`;
+    } else if (change < 0) {
+      changeEl.innerHTML = `较前次 <span class="weight-down">↓ ${Math.abs(change)} kg</span>`;
+    } else {
+      changeEl.innerHTML = `<span class="weight-stable">→ 无变化</span>`;
+    }
+  }
+}
+
+// ============ 加载统计 ============
+function loadStats() {
+  if (weightRecords.length === 0) return;
+  
+  // 基线体重（第一天记录）
+  const baseline = weightRecords[0].weight;
+  document.getElementById('baselineWeight').textContent = baseline;
+  
+  // 3日变化
+  if (weightRecords.length >= 2) {
+    const sorted = [...weightRecords].sort((a, b) => new Date(b.time) - new Date(a.time));
+    const latest = sorted[0];
+    const threeDaysAgo = new Date(latest.time);
+    threeDaysAgo.setDate(threeDaysAgo.getDate() - 3);
+    
+    const records3Days = sorted.filter(r => new Date(r.time) >= threeDaysAgo);
+    if (records3Days.length >= 2) {
+      const oldest3 = records3Days[records3Days.length - 1];
+      const change3 = (latest.weight - oldest3.weight).toFixed(1);
+      document.getElementById('3dayChange').textContent = change3 > 0 ? '+' + change3 : change3;
+    }
+  }
+  
+  // 记录天数
+  const uniqueDays = new Set(weightRecords.map(r => r.time.split('T')[0]));
+  document.getElementById('recordDays').textContent = uniqueDays.size;
+}
+
+// ============ 体重预警检查 ============
+function checkWeightAlert() {
+  if (weightRecords.length < 2) return;
+  
+  const sorted = [...weightRecords].sort((a, b) => new Date(b.time) - new Date(a.time));
+  const latest = sorted[0];
+  
+  // 检查3天内体重增长
+  const threeDaysAgo = new Date(latest.time);
+  threeDaysAgo.setDate(threeDaysAgo.getDate() - 3);
+  
+  const recentRecords = sorted.filter(r => new Date(r.time) >= threeDaysAgo);
+  if (recentRecords.length >= 2) {
+    const oldest = recentRecords[recentRecords.length - 1];
+    const change = latest.weight - oldest.weight;
+    
+    if (change >= 2) {
+      document.getElementById('weightAlert').classList.add('active');
+      document.getElementById('weightAlertDesc').textContent = 
+        `近3天体重增长 ${change.toFixed(1)} kg（≥2kg），提示体内液体积聚，可能心衰加重！请及时联系您的主治医生或就诊。`;
+    }
+  }
+}
+
+// ============ 保存体重记录 ============
+function saveWeight(event) {
+  event.preventDefault();
+  
+  const weight = parseFloat(document.getElementById('weightInput').value);
+  const time = document.getElementById('weightTimeInput').value;
+  const note = document.getElementById('weightNote').value;
+  
+  if (weight < 20 || weight > 200) {
+    alert('体重数值异常，请检查输入');
+    return;
+  }
+  
+  const record = {
+    id: Date.now().toString(),
+    weight,
+    time,
+    note,
+    createdAt: new Date().toISOString()
+  };
+  
+  weightRecords.push(record);
+  localStorage.setItem('weightRecords', JSON.stringify(weightRecords));
+  
+  // 重置表单
+  document.getElementById('weightInput').value = '';
+  document.getElementById('weightNote').value = '';
+  
+  hideWeightForm();
+  loadLastWeight();
+  loadStats();
+  loadHistory();
+  checkWeightAlert();
+  
+  alert('✅ 体重记录保存成功！');
+}
+
+// ============ 加载历史记录 ============
+function loadHistory() {
+  const listEl = document.getElementById('historyList');
+  
+  if (weightRecords.length === 0) {
+    listEl.innerHTML = '<div class="empty-state"><div class="empty-icon">⚖️</div><div class="empty-text">暂无记录，点击上方"记录体重"开始</div></div>';
+    return;
+  }
+  
+  const recent = weightRecords.slice(-10).reverse();
+  listEl.innerHTML = recent.map(record => {
+    const changeTag = getWeightChangeTag(record);
+    return `
+      <div class="history-item">
+        <div>
+          <div class="weight-val">${record.weight} kg</div>
+          <div class="time">${formatTime(record.time)}</div>
+        </div>
+        <div class="change-tag ${changeTag.class}">${changeTag.text}</div>
+      </div>
+    `;
+  }).join('');
+}
+
+function getWeightChangeTag(record) {
+  const idx = weightRecords.findIndex(r => r.id === record.id);
+  if (idx <= 0) return { text: '基线', class: '' };
+  
+  const prev = weightRecords[idx - 1];
+  const change = record.weight - prev.weight;
+  
+  if (change >= 1) return { text: '↑' + change.toFixed(1), class: 'change-tag' };
+  if (change <= -1) return { text: '↓' + Math.abs(change).toFixed(1), class: 'change-tag' };
+  return { text: '→ 稳定', class: 'change-tag' };
+}
+
+// ============ NYHA问卷 ============
+function selectNYHA(level, el) {
+  // 清除其他选项
+  document.querySelectorAll('.nyha-option').forEach(opt => opt.classList.remove('selected'));
+  el.classList.add('selected');
+  
+  const result = document.getElementById('nyhaResult');
+  const title = document.getElementById('nyhaResultTitle');
+  const desc = document.getElementById('nyhaResultDesc');
+  
+  result.classList.add('active');
+  
+  switch(level) {
+    case 1:
+      result.className = 'nyha-result active nyha-class-I';
+      title.textContent = 'NYHA I级（心功能代偿期）';
+      desc.textContent = '日常活动不受限，一般体力活动不引起乏力、呼吸困难或心悸。继续保持规律随访。';
+      break;
+    case 2:
+      result.className = 'nyha-result active nyha-class-II';
+      title.textContent = 'NYHA II级（轻度心衰）';
+      desc.textContent = '日常活动轻度受限，一般体力活动可引起症状。建议减少劳累，遵医嘱调整用药。';
+      break;
+    case 3:
+      result.className = 'nyha-result active nyha-class-III';
+      title.textContent = 'NYHA III级（中度心衰）';
+      desc.textContent = '日常活动明显受限，轻微活动即引起症状。建议尽快就医，评估是否需要调整治疗方案。';
+      break;
+    case 4:
+      result.className = 'nyha-result active nyha-class-IV';
+      title.textContent = 'NYHA IV级（重度心衰）⚠️';
+      desc.textContent = '安静休息时也有症状，不能平卧（端坐呼吸）。这是心衰急症表现，请立即就医或拨打120！';
+      break;
+  }
+  
+  // 保存NYHA分级
+  localStorage.setItem('nyhaLevel', level.toString());
+  document.getElementById('nyhaLevel').textContent = 'I'.repeat(level);
+}
+
+// ============ 症状自评 ============
+function toggleSymptom(el, symptom) {
+  el.classList.toggle('checked');
+  
+  const idx = selectedSymptoms.indexOf(symptom);
+  if (idx === -1) {
+    selectedSymptoms.push(symptom);
+  } else {
+    selectedSymptoms.splice(idx, 1);
+  }
+}
+
+function submitSymptoms() {
+  if (selectedSymptoms.length === 0) {
+    alert('请至少选择一个症状');
+    return;
+  }
+  
+  // 检查高危症状
+  const emergencySymptoms = ['端坐呼吸', '夜间阵发性呼吸困难', '咳嗽'];
+  const hasEmergency = emergencySymptoms.some(s => selectedSymptoms.includes(s));
+  
+  if (hasEmergency) {
+    document.getElementById('symptomAlert').style.display = 'block';
+    document.getElementById('symptomAlertDesc').textContent = 
+      '您存在呼吸困难相关症状，这可能是心衰加重的表现。如症状明显，请及时就医或拨打120！';
+  }
+  
+  alert('✅ 症状自评已提交！\n当前症状：' + selectedSymptoms.join('、'));
+  hideSymptom();
+}
+
+// ============ 显示/隐藏表单 ============
+function showWeightForm() {
+  document.getElementById('weightForm').classList.add('active');
+}
+
+function hideWeightForm() {
+  document.getElementById('weightForm').classList.remove('active');
+}
+
+function showNYHA() {
+  document.getElementById('nyhaSection').style.display = 'block';
+  document.getElementById('nyhaSection').scrollIntoView({ behavior: 'smooth' });
+}
+
+function hideNYHA() {
+  document.getElementById('nyhaSection').style.display = 'none';
+}
+
+function showSymptom() {
+  document.getElementById('symptomSection').style.display = 'block';
+  document.getElementById('symptomSection').scrollIntoView({ behavior: 'smooth' });
+}
+
+function hideSymptom() {
+  document.getElementById('symptomSection').style.display = 'none';
+}
+
+function showTrend() {
+  const chartEl = document.getElementById('trendChart');
+  chartEl.style.display = 'block';
+  
+  if (weightRecords.length === 0) {
+    alert('暂无数据，请先记录体重');
+    return;
+  }
+  
+  const recent = weightRecords.slice(-20);
+  const labels = recent.map(r => r.time.split('T')[0].slice(5));
+  const data = recent.map(r => r.weight);
+  
+  if (weightChartInstance) weightChartInstance.destroy();
+  const ctx = document.getElementById('weightChart').getContext('2d');
+  weightChartInstance = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [{
+        label: '体重 (kg)',
+        data,
+        borderColor: '#3498db',
+        backgroundColor: 'rgba(52, 152, 219, 0.1)',
+        tension: 0.4,
+        fill: true
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        title: { display: true, text: '体重变化趋势', font: { size: 16 } }
+      },
+      scales: {
+        y: { title: { display: true, text: 'kg' } }
+      }
+    }
+  });
+  
+  chartEl.scrollIntoView({ behavior: 'smooth' });
+}
+
+// ============ 切换标签 ============
+function switchTab(tab) {
+  document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+  
+  switch(tab) {
+    case 'home':
+      document.querySelectorAll('.nav-item')[0].classList.add('active');
+      break;
+    case 'history':
+      document.querySelectorAll('.nav-item')[1].classList.add('active');
+      document.getElementById('historyList').scrollIntoView({ behavior: 'smooth' });
+      break;
+    case 'trend':
+      document.querySelectorAll('.nav-item')[2].classList.add('active');
+      showTrend();
+      break;
+    case 'nyha':
+      document.querySelectorAll('.nav-item')[3].classList.add('active');
+      showNYHA();
+      break;
+  }
+}
+
+// ============ 格式化时间 ============
+function formatTime(timeStr) {
+  const d = new Date(timeStr);
+  const month = (d.getMonth() + 1).toString().padStart(2, '0');
+  const day = d.getDate().toString().padStart(2, '0');
+  const hour = d.getHours().toString().padStart(2, '0');
+  const minute = d.getMinutes().toString().padStart(2, '0');
+  return `${month}-${day} ${hour}:${minute}`;
+}
+</script>
+
+<script src="../sync.js">
+// ===== 同步功能所需函数 =====
+window.getLocalData = function() { return weightRecords || []; };
+window.saveRemoteData = function(data) {
+  weightRecords = data || [];
+  localStorage.setItem('weightRecords', JSON.stringify(weightRecords));
+  renderWeightRecords(); renderWeightChart(); updateWeightStats();
+  console.log('从云端同步了 ' + weightRecords.length + ' 条体重记录');
+};
+</script>
+<script>
+// 同步功能 - 内嵌版本（避免外部JS跨域问题）
+// API地址 - 修改为你的服务器地址
+const API_BASE = 'http://42.194.219.135:3000/api'';
+
+// ============ 用户码管理 ============
+function getUserCode() {
+  return localStorage.getItem('user_code') || '';
+}
+
+function saveUserCode() {
+  const codeInput = document.getElementById('userCodeInput');
+  if (!codeInput) return;
+  const code = codeInput.value.trim();
+  if (!code) {
+    alert('请输入用户码');
+    return;
+  }
+  localStorage.setItem('user_code', code);
+  alert('✅ 用户码已保存：' + code);
+}
+
+// 页面加载时自动填入用户码
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', fillUserCode);
+} else {
+  fillUserCode();
+}
+
+function fillUserCode() {
+  const code = getUserCode();
+  const input = document.getElementById('userCodeInput');
+  if (code && input) {
+    input.value = code;
+  }
+}
+
+// ============ 数据同步 ============
+// 获取当前页面的数据类型
+function getDataType() {
+  const path = window.location.pathname;
+  if (path.includes('hypertension')) return 'blood_pressure';
+  if (path.includes('heart-failure')) return 'heart_failure';
+  if (path.includes('diabetes')) return 'blood_sugar';
+  return 'unknown';
+}
+
+// 上传数据到云端
+async function syncToCloud() {
+  const userCode = getUserCode();
+  if (!userCode) {
+    alert('⚠️ 请先输入并保存用户码');
+    return;
+  }
+
+  // 获取本地数据
+  const localData = window.getLocalData ? window.getLocalData() : [];
+  
+  if (localData.length === 0) {
+    alert('📭 没有数据需要上传');
+    return;
+  }
+
+  const btn = event.target;
+  btn.disabled = true;
+  btn.textContent = '上传中...';
+
+  try {
+    const response = await fetch(`${API_BASE}/data`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        user_code: userCode,
+        data_type: getDataType(),
+        data: localData
+      })
+    });
+
+    const result = await response.json();
+    if (result.success) {
+      alert('✅ 上传成功！\n共同步 ' + localData.length + ' 条记录');
+    } else {
+      alert('❌ 上传失败：' + (result.error || '未知错误'));
+    }
+  } catch (error) {
+    alert('❌ 网络错误：' + error.message + '\n\n请确保：\n1. 后端服务已启动\n2. 服务器地址正确\n3. 防火墙已开放3000端口');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '⬆上传';
+  }
+}
+
+// 从云端下载数据
+async function syncFromCloud() {
+  const userCode = getUserCode();
+  if (!userCode) {
+    alert('⚠️ 请先输入并保存用户码');
+    return;
+  }
+
+  const btn = event.target;
+  btn.disabled = true;
+  btn.textContent = '下载中...';
+
+  try {
+    const response = await fetch(`${API_BASE}/data/${encodeURIComponent(userCode)}/${getDataType()}`);
+    const result = await response.json();
+
+    if (result.success && result.data) {
+      // 保存到本地
+      if (window.saveRemoteData) {
+        window.saveRemoteData(result.data);
+        alert('✅ 下载成功！\n共同步 ' + result.data.length + ' 条记录');
+      } else {
+        alert('❌ 页面未实现数据保存函数');
+      }
+    } else {
+      alert('❌ 下载失败：' + (result.error || '没有数据'));
+    }
+  } catch (error) {
+    alert('❌ 网络错误：' + error.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '⬇下载';
+  }
+}
+
+console.log('✅ 同步功能已加载，API地址：' + API_BASE);
+
+</script>
+</body>
+</html>

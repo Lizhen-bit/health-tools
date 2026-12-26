@@ -1,0 +1,1059 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,user-scalable=no">
+<title>住院费用清单分析</title>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;background:#f5f5f5;color:#333;min-height:100vh;-webkit-text-size-adjust:100%}
+.header{background:linear-gradient(135deg,#1a5276,#2980b9);color:#fff;padding:20px 16px;text-align:center}
+.header h1{font-size:20px;font-weight:700;margin-bottom:4px}
+.header p{font-size:12px;opacity:.85}
+
+.steps{display:flex;justify-content:center;gap:8px;padding:14px 16px;background:#fff;border-bottom:1px solid #e8e8e8}
+.step-dot{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;background:#e0e0e0;color:#999;transition:all .3s}
+.step-dot.active{background:#2980b9;color:#fff;transform:scale(1.1)}
+.step-dot.done{background:#27ae60;color:#fff}
+.step-line{width:20px;height:2px;background:#e0e0e0;align-self:center}
+.step-line.done{background:#27ae60}
+
+.container{padding:16px;max-width:500px;margin:0 auto}
+.card{background:#fff;border-radius:12px;padding:20px;margin-bottom:14px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.card-title{font-size:16px;font-weight:700;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.card-title .icon{font-size:20px}
+
+.upload-zone{border:2px dashed #bbb;border-radius:12px;padding:40px 20px;text-align:center;cursor:pointer;transition:all .2s}
+.upload-zone:active,.upload-zone:hover{border-color:#2980b9;background:#f0f7ff}
+.upload-zone .upload-icon{font-size:48px;margin-bottom:10px}
+.upload-zone .upload-text{font-size:14px;color:#666}
+.upload-zone .upload-hint{font-size:11px;color:#999;margin-top:6px}
+.upload-btns{display:flex;gap:10px;margin-top:16px}
+.upload-btns button{flex:1;padding:12px;border:none;border-radius:10px;font-size:14px;font-weight:600;cursor:pointer}
+.btn-camera{background:#2980b9;color:#fff}
+.btn-gallery{background:#f0f0f0;color:#333}
+.btn-small{padding:8px 16px;border-radius:8px;border:none;font-size:13px;cursor:pointer;font-weight:500}
+.preview-wrap{position:relative;text-align:center;margin-top:14px}
+.preview-wrap img{max-width:100%;max-height:300px;border-radius:8px;border:1px solid #e0e0e0}
+.preview-actions{margin-top:10px;display:flex;gap:10px;justify-content:center}
+.btn-retake{background:#f0f0f0;color:#666;padding:10px 20px;border:none;border-radius:8px;font-size:13px;cursor:pointer}
+.btn-ocr{background:#27ae60;color:#fff;padding:10px 20px;border:none;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer}
+.btn-ocr:disabled{background:#ccc;cursor:not-allowed}
+
+.ocr-progress{text-align:center;padding:20px;display:none}
+.ocr-progress .spinner{width:40px;height:40px;border:3px solid #e0e0e0;border-top-color:#2980b9;border-radius:50%;animation:spin .8s linear infinite;margin:0 auto 10px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.ocr-progress .status{font-size:13px;color:#666}
+
+.select-row{display:flex;gap:10px;margin-bottom:12px}
+.select-row select{flex:1;padding:10px 12px;border:1px solid #ddd;border-radius:8px;font-size:14px;background:#fff;appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M6 8L1 3h10z' fill='%23999'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;padding-right:30px}
+
+.items-table{width:100%;font-size:13px;border-collapse:collapse}
+.items-table th{background:#f8f9fa;padding:8px 6px;text-align:left;font-weight:600;font-size:11px;color:#666;border-bottom:2px solid #e0e0e0}
+.items-table td{padding:6px;border-bottom:1px solid #f0f0f0}
+.items-table input{width:100%;border:1px solid #e0e0e0;border-radius:4px;padding:5px 8px;font-size:13px;background:#fafafa}
+.items-table input:focus{outline:none;border-color:#2980b9;background:#fff}
+.items-table .qty-input{width:50px;text-align:center}
+.items-table .price-input{width:80px;text-align:right}
+.items-table .total-col{font-weight:600;text-align:right}
+.items-table .del-btn{background:none;border:none;color:#e74c3c;font-size:16px;cursor:pointer;padding:2px 6px}
+.items-table .cat-badge{font-size:10px;padding:2px 6px;border-radius:4px;background:#e8f4fd;color:#1976d2;white-space:nowrap}
+.items-summary{background:#f8f9fa;border-radius:8px;padding:12px;margin-top:10px;font-size:13px}
+.items-summary .sum-row{display:flex;justify-content:space-between;padding:4px 0}
+.items-summary .sum-total{font-size:15px;font-weight:700;color:#e74c3c;border-top:1px solid #e0e0e0;margin-top:4px;padding-top:8px}
+
+.btn-row{display:flex;gap:10px;margin-top:12px}
+.btn-add{background:#f0f7ff;color:#2980b9;border:1px dashed #2980b9;flex:1;padding:10px;border-radius:8px;font-size:13px;cursor:pointer;font-weight:500}
+.btn-analyze{flex:1;background:#2980b9;color:#fff;border:none;padding:14px;border-radius:10px;font-size:15px;font-weight:700;cursor:pointer}
+.btn-analyze:hover{background:#2471a3}
+
+.quick-add{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.quick-tag{font-size:11px;padding:5px 10px;border-radius:14px;background:#f0f0f0;border:1px solid #e0e0e0;cursor:pointer;white-space:nowrap;transition:all .15s}
+.quick-tag:active{background:#2980b9;color:#fff;border-color:#2980b9}
+
+.report-header{text-align:center;padding:16px;background:linear-gradient(135deg,#1a5276,#2980b9);color:#fff;border-radius:10px 10px 0 0}
+.report-header h3{font-size:17px;margin-bottom:4px}
+.report-header .report-score{font-size:36px;font-weight:800;margin:8px 0}
+.report-header .score-label{font-size:12px;opacity:.8}
+.issue-list{margin-top:0;border-radius:0 0 10px 10px}
+.issue-item{display:flex;align-items:flex-start;gap:10px;padding:12px;border-bottom:1px solid #f0f0f0}
+.issue-item:last-child{border-bottom:none}
+.issue-icon{font-size:20px;flex-shrink:0;margin-top:1px}
+.issue-body{flex:1}
+.issue-body .issue-title{font-size:13px;font-weight:600;margin-bottom:2px}
+.issue-body .issue-detail{font-size:11px;color:#888;line-height:1.5}
+.issue-severity{font-size:10px;padding:2px 8px;border-radius:10px;font-weight:600;flex-shrink:0}
+.sev-high{background:#fde2e2;color:#c0392b}
+.sev-mid{background:#fef3e0;color:#e67e22}
+.sev-low{background:#e8f6f4;color:#27ae60}
+.sev-ok{background:#e8f5e9;color:#27ae60}
+
+.report-cats{margin-top:10px}
+.cat-bar{margin-bottom:10px}
+.cat-bar .cat-label{display:flex;justify-content:space-between;font-size:12px;margin-bottom:3px}
+.cat-bar .cat-name{color:#555}
+.cat-bar .cat-amount{font-weight:600}
+.cat-bar .cat-track{height:8px;background:#f0f0f0;border-radius:4px;overflow:hidden}
+.cat-bar .cat-fill{height:100%;border-radius:4px;transition:width .6s ease}
+.cat-bar .cat-warn{border-left:2px solid #e74c3c;margin-top:2px;padding-left:6px;font-size:10px;color:#e74c3c}
+
+.btn-export{width:100%;background:#27ae60;color:#fff;border:none;padding:14px;border-radius:10px;font-size:15px;font-weight:700;cursor:pointer;margin-top:12px}
+.btn-reset{margin-top:8px;width:100%;background:none;border:1px solid #ddd;color:#888;padding:10px;border-radius:10px;font-size:13px;cursor:pointer}
+
+#step1,#step2,#step3,#step4{display:none}
+#step1.active,#step2.active,#step3.active,#step4.active{display:block}
+
+/* Hidden file inputs — 预置DOM，display:none 对预置元素完全有效 */
+#cameraInput, #galleryInput { display: none; }
+
+.feedback-banner{background:#fff3cd;border:1px solid #ffc107;border-radius:8px;padding:10px 14px;margin-bottom:14px;font-size:12px;color:#856404;text-align:center;line-height:1.6}
+/* 名词解释 */
+.glossary-card{background:#fafbff;border:1px solid #d6e4ff;border-radius:10px;padding:14px}
+.glossary-card .glossary-title{font-size:13px;font-weight:700;color:#1a5276;margin-bottom:8px;display:flex;align-items:center;gap:6px}
+.glossary-input-wrap{position:relative}
+.glossary-input-wrap input{width:100%;padding:10px 36px 10px 12px;border:1px solid #c8d6e5;border-radius:8px;font-size:13px;background:#fff;outline:none}
+.glossary-input-wrap input:focus{border-color:#2980b9}
+.glossary-input-wrap .glossary-search-icon{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-size:16px;pointer-events:none}
+.glossary-suggestions{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.glossary-suggestions .gs-tag{font-size:10px;padding:3px 8px;border-radius:10px;background:#eef3ff;color:#4a6fa5;cursor:pointer;border:none;white-space:nowrap}
+.glossary-result{margin-top:10px;background:#fff;border:1px solid #e0e6f0;border-radius:8px;padding:12px;display:none}
+.glossary-result.show{display:block}
+.glossary-result .gr-name{font-size:14px;font-weight:700;color:#1a5276;margin-bottom:4px}
+.glossary-result .gr-tags{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}
+.glossary-result .gr-tags span{font-size:10px;padding:2px 6px;border-radius:4px;background:#e8f4fd;color:#1976d2}
+.glossary-result .gr-desc{font-size:12px;color:#555;line-height:1.7}
+.glossary-result .gr-note{font-size:10px;color:#999;margin-top:6px;font-style:italic}
+.glossary-no-result{text-align:center;padding:16px;font-size:12px;color:#999;display:none}
+.glossary-no-result.show{display:block}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>🏥 住院费用清单分析</h1>
+  <p>拍照上传 · 智能识别 · 价格比对 · 合规分析</p>
+</div>
+
+<div class="steps">
+  <div class="step-dot active" id="dot1">1</div>
+  <div class="step-line" id="line1"></div>
+  <div class="step-dot" id="dot2">2</div>
+  <div class="step-line" id="line2"></div>
+  <div class="step-dot" id="dot3">3</div>
+  <div class="step-line" id="line3"></div>
+  <div class="step-dot" id="dot4">4</div>
+</div>
+
+<div class="container">
+
+<!-- Step 1: Upload -->
+<div id="step1" class="active">
+  <div class="feedback-banner">
+    ⚠️ 本工具仅做价格合规参考，分析结果不作为维权或法律依据。<br>药品价格受采购渠道、厂家等因素影响较大，重点关注检查/治疗/床位等服务类项目。
+  </div>
+  <div class="card">
+    <div class="card-title"><span class="icon">📷</span>上传住院费用清单</div>
+    <div class="upload-zone" id="uploadZone" onclick="openGallery()">
+      <div class="upload-icon">📋</div>
+      <div class="upload-text">点击拍摄或选择费用清单照片</div>
+      <div class="upload-hint">支持住院费用日清单、汇总清单等</div>
+    </div>
+    <div class="upload-btns">
+      <button class="btn-camera" onclick="openCamera()">📸 拍照</button>
+      <button class="btn-gallery" onclick="openGallery()">🖼️ 相册</button>
+    </div>
+    <div class="preview-wrap" id="previewWrap" style="display:none">
+      <img id="previewImg" src="" alt="费用清单预览">
+      <div class="preview-actions">
+        <button class="btn-retake" onclick="resetImage()">🔄 重新拍照</button>
+        <button class="btn-ocr" id="ocrBtn" onclick="startOCR()">🔍 智能识别清单</button>
+      </div>
+    </div>
+    <div class="ocr-progress" id="ocrProgress">
+      <div class="spinner"></div>
+      <div class="status" id="ocrStatus">正在加载识别引擎...</div>
+    </div>
+  </div>
+  <div style="text-align:center;margin-top:12px">
+    <button style="background:none;border:none;color:#2980b9;font-size:13px;cursor:pointer" onclick="skipToManual()">跳过识别，手动录入 →</button>
+  </div>
+</div>
+
+<!-- Step 2: Review Items -->
+<div id="step2">
+  <div class="card">
+    <div class="card-title"><span class="icon">📋</span>费用明细审核</div>
+    <div class="select-row">
+      <select id="province" onchange="state.province=this.value">
+        <option value="">请选择省份</option>
+        <option value="广东">广东省</option>
+        <option value="北京">北京市</option>
+        <option value="上海">上海市</option>
+      </select>
+      <select id="hospitalLevel">
+        <option value="">医院等级</option>
+        <option value="三甲">三级甲等</option>
+        <option value="三级">三级</option>
+        <option value="二甲">二级甲等</option>
+        <option value="二级">二级</option>
+      </select>
+    </div>
+    <!-- 名词解释 -->
+    <div class="glossary-card" style="margin-bottom:14px">
+      <div class="glossary-title">📖 收费项目名词解释 —— 不懂的项目搜一搜</div>
+      <div class="glossary-input-wrap">
+        <input type="text" id="glossaryInput" placeholder="输入收费项目名称，查看含义（如：压疮护理、静脉输液）" oninput="searchGlossary()" onfocus="showGlossarySuggestions()">
+        <span class="glossary-search-icon">🔍</span>
+      </div>
+      <div class="glossary-suggestions" id="glossarySuggestions"></div>
+      <div class="glossary-result" id="glossaryResult">
+        <div class="gr-name" id="grName"></div>
+        <div class="gr-tags" id="grTags"></div>
+        <div class="gr-desc" id="grDesc"></div>
+        <div class="gr-note" id="grNote"></div>
+      </div>
+      <div class="glossary-no-result" id="glossaryNoResult">
+        未找到匹配项目，试试其他关键词（如：护理、CT、输液）
+      </div>
+    </div>
+    <div class="quick-add" id="quickAdd"></div>
+    <div style="overflow-x:auto">
+      <table class="items-table" id="itemsTable">
+        <thead>
+          <tr>
+            <th style="width:32%">项目名称</th>
+            <th style="width:12%">数量</th>
+            <th style="width:18%">单价(元)</th>
+            <th style="width:18%">金额(元)</th>
+            <th style="width:12%">分类</th>
+            <th style="width:8%"></th>
+          </tr>
+        </thead>
+        <tbody id="itemsBody"></tbody>
+      </table>
+    </div>
+    <div class="items-summary" id="itemsSummary"></div>
+    <div class="btn-row">
+      <button class="btn-add" onclick="addItem()">+ 添加项目</button>
+      <button class="btn-analyze" onclick="runAnalysis()">🔍 开始分析</button>
+    </div>
+  </div>
+</div>
+
+<!-- Step 3: Loading -->
+<div id="step3">
+  <div class="card" style="text-align:center;padding:60px 20px">
+    <div class="spinner" style="margin:0 auto 16px"></div>
+    <div style="font-size:15px;color:#666">正在分析费用清单...</div>
+    <div style="font-size:12px;color:#999;margin-top:6px">逐项比对价格标准 · 检测异常收费</div>
+  </div>
+</div>
+
+<!-- Step 4: Report -->
+<div id="step4">
+  <div class="card" id="reportCard">
+    <div class="report-header">
+      <h3>📊 费用分析报告</h3>
+      <div class="report-score" id="reportScore">--</div>
+      <div class="score-label" id="scoreLabel">分析中...</div>
+    </div>
+    <div class="card" style="border-radius:0;margin-bottom:0" id="reportContent"></div>
+    <button class="btn-export" id="btnExport" onclick="exportReport()">📥 导出分析报告</button>
+    <button class="btn-reset" onclick="resetAll()">重新分析</button>
+  </div>
+</div>
+
+</div>
+
+<!-- 相机/相册文件选择器（分开，避免互串） -->
+<input type="file" id="cameraInput" accept="image/*" capture="environment" onchange="handleFileSelect(event)">
+<input type="file" id="galleryInput" accept="image/*" onchange="handleFileSelect(event)">
+
+<script>
+// ==================== PRICE DATABASE ====================
+// 价格标准：三省 × 四等级 × 类目（元），数据参考各省医疗服务价格规范
+var PRICE_DB = {
+  "广东": {
+    "三甲": {
+      "诊查费": { "普通门诊诊查费":[10,20], "专家门诊诊查费(副主任)":[20,40], "专家门诊诊查费(主任)":[30,80], "急诊诊查费":[15,25], "住院诊查费":[10,25], "会诊费":[50,150] },
+      "床位费": { "普通病房(3人间以上)/日":[35,50], "普通病房(2人间)/日":[50,75], "单人病房/日":[80,150], "监护病房/日":[100,200] },
+      "护理费": { "一级护理/日":[25,45], "二级护理/日":[15,30], "三级护理/日":[8,18], "特级护理/日":[40,70], "专项护理/次":[5,15] },
+      "检查费": { "CT平扫(单部位)":[150,280], "CT增强(单部位)":[250,450], "MRI平扫(单部位)":[400,750], "MRI增强(单部位)":[550,900], "X线摄片(单部位)":[40,80], "B超(单部位)":[50,110], "彩色多普勒超声(单部位)":[80,180], "心电图":[15,30], "动态心电图":[120,200], "胃镜":[180,300], "肠镜":[200,350], "支气管镜":[180,300] },
+      "化验费": { "血常规":[15,25], "尿常规":[8,18], "肝功能全套":[50,90], "肾功能":[25,45], "血糖":[6,12], "血脂全套":[40,70], "电解质":[15,30], "凝血功能":[20,50], "肿瘤标志物(单项)":[70,130], "甲状腺功能(单项)":[25,50], "乙肝两对半":[30,60] },
+      "治疗费": { "静脉输液/次":[8,15], "肌肉注射/次":[2,5], "雾化吸入/次":[6,15], "换药(小)/次":[10,25], "换药(中)/次":[25,50], "换药(大)/次":[50,100], "导尿/次":[20,40], "灌肠/次":[20,40], "吸氧/小时":[3,6] },
+      "手术费": { "一级手术":[300,800], "二级手术":[800,2000], "三级手术":[2000,5000], "四级手术":[5000,15000] }
+    }
+  },
+  "北京": {
+    "三甲": {
+      "诊查费": { "普通门诊诊查费":[20,30], "专家门诊诊查费(副主任)":[40,60], "专家门诊诊查费(主任)":[60,100], "急诊诊查费":[25,35], "住院诊查费":[15,30], "会诊费":[80,200] },
+      "床位费": { "普通病房(3人间以上)/日":[40,60], "普通病房(2人间)/日":[60,90], "单人病房/日":[100,250], "监护病房/日":[120,280] },
+      "护理费": { "一级护理/日":[30,50], "二级护理/日":[20,35], "三级护理/日":[10,20], "特级护理/日":[50,80], "专项护理/次":[8,20] },
+      "检查费": { "CT平扫(单部位)":[180,300], "CT增强(单部位)":[300,500], "MRI平扫(单部位)":[500,800], "MRI增强(单部位)":[650,1000], "X线摄片(单部位)":[50,90], "B超(单部位)":[60,120], "彩色多普勒超声(单部位)":[100,200], "心电图":[20,35], "动态心电图":[150,250], "胃镜":[200,350], "肠镜":[250,400], "支气管镜":[200,350] },
+      "化验费": { "血常规":[18,30], "尿常规":[10,20], "肝功能全套":[60,100], "肾功能":[30,50], "血糖":[8,15], "血脂全套":[50,80], "电解质":[18,35], "凝血功能":[25,60], "肿瘤标志物(单项)":[80,150], "甲状腺功能(单项)":[30,55], "乙肝两对半":[35,65] },
+      "治疗费": { "静脉输液/次":[10,20], "肌肉注射/次":[3,6], "雾化吸入/次":[8,18], "换药(小)/次":[15,30], "换药(中)/次":[30,60], "换药(大)/次":[60,120], "导尿/次":[25,50], "灌肠/次":[25,45], "吸氧/小时":[4,8] },
+      "手术费": { "一级手术":[400,1000], "二级手术":[1000,2500], "三级手术":[2500,6000], "四级手术":[6000,18000] }
+    }
+  },
+  "上海": {
+    "三甲": {
+      "诊查费": { "普通门诊诊查费":[22,32], "专家门诊诊查费(副主任)":[50,80], "专家门诊诊查费(主任)":[80,150], "急诊诊查费":[28,38], "住院诊查费":[20,35], "会诊费":[100,250] },
+      "床位费": { "普通病房(3人间以上)/日":[45,65], "普通病房(2人间)/日":[65,100], "单人病房/日":[120,280], "监护病房/日":[150,300] },
+      "护理费": { "一级护理/日":[35,55], "二级护理/日":[25,40], "三级护理/日":[12,25], "特级护理/日":[60,100], "专项护理/次":[8,25] },
+      "检查费": { "CT平扫(单部位)":[200,350], "CT增强(单部位)":[350,550], "MRI平扫(单部位)":[550,900], "MRI增强(单部位)":[700,1100], "X线摄片(单部位)":[55,100], "B超(单部位)":[70,140], "彩色多普勒超声(单部位)":[120,220], "心电图":[25,40], "动态心电图":[180,280], "胃镜":[250,400], "肠镜":[300,450], "支气管镜":[250,380] },
+      "化验费": { "血常规":[20,35], "尿常规":[12,25], "肝功能全套":[70,120], "肾功能":[35,60], "血糖":[10,18], "血脂全套":[55,90], "电解质":[20,40], "凝血功能":[28,65], "肿瘤标志物(单项)":[90,180], "甲状腺功能(单项)":[35,60], "乙肝两对半":[40,70] },
+      "治疗费": { "静脉输液/次":[10,22], "肌肉注射/次":[3,7], "雾化吸入/次":[8,20], "换药(小)/次":[15,35], "换药(中)/次":[35,65], "换药(大)/次":[65,130], "导尿/次":[28,50], "灌肠/次":[25,50], "吸氧/小时":[4,9] },
+      "手术费": { "一级手术":[400,1200], "二级手术":[1200,3000], "三级手术":[3000,7000], "四级手术":[7000,20000] }
+    }
+  }
+};
+
+// 二级/二甲价格调整为三甲的 0.8 倍
+function getProvincePriceDB(province, level) {
+  var base = PRICE_DB[province];
+  if (!base) return null;
+  var db = base["三甲"];
+  if (!db) return null;
+  if (level === "二甲" || level === "二级" || level === "三级") {
+    var ratio = (level === "二甲" || level === "二级") ? 0.8 : 0.9;
+    var adj = {};
+    for (var cat in db) {
+      adj[cat] = {};
+      for (var item in db[cat]) {
+        var range = db[cat][item];
+        adj[cat][item] = [Math.round(range[0] * ratio), Math.round(range[1] * ratio)];
+      }
+    }
+    return adj;
+  }
+  return db;
+}
+
+// ==================== APP STATE ====================
+var state = { imageData: null, items: [], step: 1, province: "", level: "" };
+
+// ==================== STEP NAVIGATION ====================
+function goStep(n) {
+  state.step = n;
+  document.querySelectorAll('#step1,#step2,#step3,#step4').forEach(function(el) { el.classList.remove('active'); });
+  document.getElementById('step' + n).classList.add('active');
+  var dots = [1,2,3,4];
+  dots.forEach(function(i) {
+    var d = document.getElementById('dot' + i);
+    d.classList.remove('active','done');
+    if (i < n) d.classList.add('done');
+    if (i === n) d.classList.add('active');
+  });
+  for (var i = 1; i <= 3; i++) {
+    var l = document.getElementById('line' + i);
+    l.classList.toggle('done', i < n);
+  }
+}
+
+// ==================== CAMERA / GALLERY ====================
+function openCamera() {
+  document.getElementById('cameraInput').click();
+}
+
+function openGallery() {
+  document.getElementById('galleryInput').click();
+}
+
+function showPreview(dataUrl) {
+  document.getElementById('previewImg').src = dataUrl;
+  document.getElementById('previewWrap').style.display = 'block';
+  document.getElementById('uploadZone').style.display = 'none';
+  document.querySelector('.upload-btns').style.display = 'none';
+}
+
+function handleFileSelect(e) {
+  var file = e.target.files[0];
+  if (!file) return;
+  var reader = new FileReader();
+  reader.onload = function(ev) {
+    state.imageData = ev.target.result;
+    showPreview(ev.target.result);
+  };
+  reader.readAsDataURL(file);
+  e.target.value = '';
+}
+
+function resetImage() {
+  state.imageData = null;
+  document.getElementById('previewWrap').style.display = 'none';
+  document.getElementById('uploadZone').style.display = 'block';
+  document.querySelector('.upload-btns').style.display = 'flex';
+  document.getElementById('ocrProgress').style.display = 'none';
+}
+
+// ==================== OCR ====================
+var _ocrWorker = null;
+
+async function startOCR() {
+  if (!state.imageData) return;
+  var btn = document.getElementById('ocrBtn');
+  var prog = document.getElementById('ocrProgress');
+  var status = document.getElementById('ocrStatus');
+  btn.disabled = true;
+  prog.style.display = 'block';
+  status.textContent = '正在加载识别引擎...';
+
+  try {
+    if (!_ocrWorker) {
+      _ocrWorker = await Tesseract.createWorker('chi_sim+eng', 1, {
+        logger: function(m) {
+          if (m.status === 'recognizing text') {
+            status.textContent = '正在识别文字...' + Math.round(m.progress * 100) + '%';
+          } else if (m.status === 'loading tesseract core' || m.status === 'loading language traineddata') {
+            status.textContent = '加载识别引擎...' + Math.round(m.progress * 100) + '%';
+          }
+        }
+      });
+    }
+    status.textContent = '正在分析清单内容...';
+    var result = await _ocrWorker.recognize(state.imageData);
+    status.textContent = '识别完成！';
+    parseOCRText(result.data.text);
+    prog.style.display = 'none';
+    btn.disabled = false;
+  } catch(err) {
+    status.textContent = '识别失败，请尝试手动录入';
+    console.error('OCR error:', err);
+    setTimeout(function() { prog.style.display = 'none'; btn.disabled = false; }, 2000);
+  }
+}
+
+function parseOCRText(text) {
+  // Strategy: find lines with number patterns
+  var lines = text.split('\n').filter(function(l) { return l.trim().length > 0; });
+  var items = [];
+  // Pattern 1: name + qty + unitPrice + totalPrice
+  var pat1 = /([^\d]+?)\s+(\d+)\s+([\d.]+)\s+([\d.]+)/;
+  // Pattern 2: name + totalPrice (no qty/unitPrice)
+  var pat2 = /([^\d]+?)\s+([\d.]+)\s*$/;
+  // Pattern 3: name with embedded price like "CT平扫 280.00"
+  var pat3 = /([^\d]+)\s+([\d.]+)/;
+
+  var catMap = {};
+  var currentCat = '其他费用';
+
+  for (var i = 0; i < lines.length; i++) {
+    var line = lines[i].trim();
+    // Check for category headers
+    if (/^(西药费|中药费|检查费|化验费|治疗费|手术费|床位费|护理费|诊查费|材料费|其他|合计|总计)/.test(line)) {
+      currentCat = line.replace(/[：:\s].*$/, '');
+      continue;
+    }
+    // Try pattern 1
+    var m = line.match(pat1);
+    if (m) {
+      var name = m[1].trim();
+      var qty = parseInt(m[2]) || 1;
+      var unitPrice = parseFloat(m[3]) || 0;
+      var total = parseFloat(m[4]) || 0;
+      if (name.length >= 2 && total > 0) {
+        items.push({ name: name, qty: qty, unitPrice: unitPrice, total: total, cat: guessCategory(name, currentCat) });
+        continue;
+      }
+    }
+    // Try pattern 2 (simpler: name + amount)
+    m = line.match(pat2);
+    if (m) {
+      var name2 = m[1].trim();
+      var total2 = parseFloat(m[2]) || 0;
+      if (name2.length >= 2 && total2 > 0 && total2 < 100000) {
+        items.push({ name: name2, qty: 1, unitPrice: total2, total: total2, cat: guessCategory(name2, currentCat) });
+      }
+    }
+  }
+
+  if (items.length === 0) {
+    // Fallback: try simpler line-by-line extraction
+    for (var j = 0; j < lines.length; j++) {
+      var l = lines[j].trim();
+      var m3 = l.match(pat3);
+      if (m3) {
+        var n3 = m3[1].trim();
+        var t3 = parseFloat(m3[2]) || 0;
+        if (n3.length >= 2 && t3 > 0 && t3 < 50000) {
+          items.push({ name: n3, qty: 1, unitPrice: t3, total: t3, cat: guessCategory(n3, '其他费用') });
+        }
+      }
+    }
+  }
+
+  state.items = items;
+  document.getElementById('province').value = '';
+  document.getElementById('hospitalLevel').value = '';
+  state.province = ''; state.level = '';
+  renderItemsTable();
+  goStep(2);
+}
+
+function guessCategory(name, fallback) {
+  var n = name;
+  if (/CT|MRI|MR|磁共振|X线|X光|B超|彩超|超声|心电图|胃镜|肠镜|支气管镜|透视/.test(n)) return '检查费';
+  if (/血常规|尿常规|便常规|肝功能|肾功能|血糖|血脂|电解质|凝血|肿瘤标志物|乙肝|甲功|生化|免疫|培养|药敏/.test(n)) return '化验费';
+  if (/注射|输液|雾化|换药|导尿|灌肠|吸氧|理疗|针灸|推拿|按摩|康复/.test(n)) return '治疗费';
+  if (/手术|切除|吻合|置换|修补|固定|清创/.test(n)) return '手术费';
+  if (/病房|床位/.test(n)) return '床位费';
+  if (/护理/.test(n)) return '护理费';
+  if (/诊查|会诊|挂号/.test(n)) return '诊查费';
+  if (/片$|胶囊$|注射液$|口服|颗粒$|丸$|膏$|滴眼|滴鼻|喷雾/.test(n)) return '药品费';
+  if (/纱布|棉签|注射器|导管|支架|钢板|螺钉|缝线|敷料/.test(n)) return '材料费';
+  return fallback;
+}
+
+// ==================== MANUAL ENTRY ====================
+function skipToManual() {
+  state.items = [];
+  document.getElementById('province').value = '';
+  document.getElementById('hospitalLevel').value = '';
+  state.province = ''; state.level = '';
+  renderItemsTable();
+  goStep(2);
+}
+
+function renderQuickAdd() {
+  var cats = ['诊查费','床位费','护理费','检查费','化验费','治疗费','手术费','药品费','材料费','其他费用'];
+  var html = '';
+  for (var i = 0; i < cats.length; i++) {
+    html += '<span class="quick-tag" onclick="addItem(\'' + cats[i] + '\')">+' + cats[i] + '</span>';
+  }
+  document.getElementById('quickAdd').innerHTML = html;
+}
+
+var ITEM_CATS = ['诊查费','床位费','护理费','检查费','化验费','治疗费','手术费','药品费','材料费','其他费用'];
+
+function addItem(catName) {
+  if (!catName) catName = '其他费用';
+  state.items.push({ name: '', qty: 1, unitPrice: 0, total: 0, cat: catName });
+  renderItemsTable();
+}
+
+function updateItemTotal(idx) {
+  var item = state.items[idx];
+  var qty = parseFloat(item.qty) || 0;
+  var up = parseFloat(item.unitPrice) || 0;
+  item.total = Math.round(qty * up * 100) / 100;
+  renderItemsTable();
+}
+
+function deleteItem(idx) {
+  state.items.splice(idx, 1);
+  renderItemsTable();
+}
+
+function renderItemsTable() {
+  var body = document.getElementById('itemsBody');
+  var html = '';
+  for (var i = 0; i < state.items.length; i++) {
+    var item = state.items[i];
+    html += '<tr>' +
+      '<td><input value="' + escHtml(item.name) + '" onchange="state.items[' + i + '].name=this.value" placeholder="项目名称"></td>' +
+      '<td><input class="qty-input" type="number" value="' + item.qty + '" onchange="state.items[' + i + '].qty=parseFloat(this.value)||0;updateItemTotal(' + i + ')"></td>' +
+      '<td><input class="price-input" type="number" step="0.01" value="' + item.unitPrice + '" onchange="state.items[' + i + '].unitPrice=parseFloat(this.value)||0;updateItemTotal(' + i + ')"></td>' +
+      '<td class="total-col">' + item.total.toFixed(2) + '</td>' +
+      '<td><select onchange="state.items[' + i + '].cat=this.value" style="font-size:11px;padding:3px;border:1px solid #e0e0e0;border-radius:4px">' +
+        ITEM_CATS.map(function(c) { return '<option' + (c === item.cat ? ' selected' : '') + '>' + c + '</option>'; }).join('') +
+      '</select></td>' +
+      '<td><button class="del-btn" onclick="deleteItem(' + i + ')">×</button></td>' +
+    '</tr>';
+  }
+  if (state.items.length === 0) {
+    html = '<tr><td colspan="6" style="text-align:center;padding:20px;color:#999;font-size:13px">暂未添加项目，点击下方"+ 添加项目"或使用快捷标签</td></tr>';
+  }
+  body.innerHTML = html;
+
+  // Summary
+  var cats = {};
+  var grandTotal = 0;
+  for (var j = 0; j < state.items.length; j++) {
+    var it = state.items[j];
+    cats[it.cat] = (cats[it.cat] || 0) + (parseFloat(it.total) || 0);
+    grandTotal += (parseFloat(it.total) || 0);
+  }
+  var sumHtml = '';
+  var ckeys = Object.keys(cats).sort();
+  for (var k = 0; k < ckeys.length; k++) {
+    sumHtml += '<div class="sum-row"><span>' + ckeys[k] + '</span><span>¥' + cats[ckeys[k]].toFixed(2) + '</span></div>';
+  }
+  sumHtml += '<div class="sum-row sum-total"><span>合计</span><span>¥' + grandTotal.toFixed(2) + '</span></div>';
+    document.getElementById('itemsSummary').innerHTML = sumHtml;
+  renderQuickAdd();
+  // Show glossary suggestions when entering step 2
+  if (state.step === 2) showGlossarySuggestions();
+}
+
+function escHtml(s) { return (s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+// ==================== ANALYSIS ====================
+function runAnalysis() {
+  state.province = document.getElementById('province').value;
+  state.level = document.getElementById('hospitalLevel').value;
+  if (!state.province || !state.level) {
+    alert('请先选择省份和医院等级');
+    return;
+  }
+  if (state.items.length === 0) {
+    alert('请至少添加一项费用项目');
+    return;
+  }
+  goStep(3);
+  setTimeout(doAnalysis, 800);
+}
+
+function doAnalysis() {
+  var priceDB = getProvincePriceDB(state.province, state.level);
+  if (!priceDB) {
+    document.getElementById('reportScore').textContent = '--';
+    document.getElementById('scoreLabel').textContent = '价格数据库加载失败';
+    goStep(4);
+    return;
+  }
+
+  var issues = [];
+  var totalOvercharge = 0;
+  var checkedCount = 0;
+  var catIssues = {};
+  var catTotals = {};
+
+  for (var i = 0; i < state.items.length; i++) {
+    var item = state.items[i];
+    var total = parseFloat(item.total) || 0;
+    var unitPrice = parseFloat(item.unitPrice) || 0;
+    var name = (item.name || '').trim();
+    catTotals[item.cat] = (catTotals[item.cat] || 0) + total;
+
+    // Try to match against price DB
+    var match = fuzzyMatchItem(name, priceDB);
+    if (match) {
+      checkedCount++;
+      var refMin = match.range[0];
+      var refMax = match.range[1];
+      var effectivePrice = unitPrice > 0 ? unitPrice : total; // use unitPrice if available, else total
+      var itemTotal = total;
+      var cat = match.cat;
+
+      if (effectivePrice > refMax) {
+        var overPct = Math.round((effectivePrice - refMax) / refMax * 100);
+        var itemOvercharge = (effectivePrice - refMax) * (parseFloat(item.qty) || 1);
+        totalOvercharge += itemOvercharge;
+        var sev = overPct > 100 ? 'high' : (overPct > 50 ? 'mid' : 'low');
+        issues.push({
+          icon: '⚠️', title: name + ' 疑似超标准收费',
+          detail: '该项目单价 ¥' + effectivePrice.toFixed(2) + '，' + state.province + state.level + '医院参考标准为 ¥' + refMin + '~¥' + refMax + '，超出上限 ' + overPct + '%' + '，合计多收约 ¥' + itemOvercharge.toFixed(2),
+          severity: sev, cat: cat
+        });
+        catIssues[cat] = (catIssues[cat] || 0) + 1;
+      } else if (effectivePrice < refMin * 0.5) {
+        // Unusually low - could be notation error
+        issues.push({
+          icon: 'ℹ️', title: name + ' 价格异常偏低',
+          detail: '该项目单价 ¥' + effectivePrice.toFixed(2) + ' 显著低于 ' + state.province + '参考标准下限 ¥' + refMin + '，请核实是否为录入错误或医保报销后价格',
+          severity: 'ok', cat: cat
+        });
+      }
+    } else {
+      // No match found - could be medication or uncommon item
+      if (total > 500 && unitPrice > 0) {
+        issues.push({
+          icon: '📝', title: name + ' 未匹配到参考标准',
+          detail: '该项目金额 ¥' + total.toFixed(2) + ' 较高但未在标准价格库中找到匹配，建议核查是否有收费依据',
+          severity: 'low', cat: item.cat
+        });
+      }
+    }
+  }
+
+  // Check for duplicate charges
+  var nameCount = {};
+  for (var j = 0; j < state.items.length; j++) {
+    var nm = (state.items[j].name || '').trim();
+    if (nm.length > 1) nameCount[nm] = (nameCount[nm] || 0) + 1;
+  }
+  for (var nm2 in nameCount) {
+    if (nameCount[nm2] > 1 && nm2.length > 3) {
+      issues.push({
+        icon: '🔄', title: '"' + nm2 + '" 重复出现 ' + nameCount[nm2] + ' 次',
+        detail: '同一项目多次计费，请核实是否属于重复收费或合理分次计费',
+        severity: 'mid', cat: ''
+      });
+    }
+  }
+
+  // Category ratio check
+  var grandTotal = 0;
+  for (var ct in catTotals) { grandTotal += catTotals[ct]; }
+  var drugPct = ((catTotals['药品费'] || 0) / grandTotal * 100);
+  if (drugPct > 60) {
+    issues.push({
+      icon: '💊', title: '药品费占比过高（' + drugPct.toFixed(0) + '%）',
+      detail: '药品费占总费用 ' + drugPct.toFixed(0) + '%，建议核实是否存在超量开药或非必要用药',
+      severity: drugPct > 80 ? 'high' : 'mid', cat: '药品费'
+    });
+  }
+
+  // Score calculation
+  var highCount = issues.filter(function(x) { return x.severity === 'high'; }).length;
+  var midCount = issues.filter(function(x) { return x.severity === 'mid'; }).length;
+  var lowCount = issues.filter(function(x) { return x.severity === 'low'; }).length;
+  var score = Math.max(0, 100 - highCount * 25 - midCount * 10 - lowCount * 3);
+  var scoreLabel = score >= 90 ? '费用基本合理' : (score >= 70 ? '存在一些疑点' : (score >= 50 ? '建议重点核查' : '可能存在较多问题'));
+
+  document.getElementById('reportScore').textContent = score;
+  document.getElementById('scoreLabel').textContent = scoreLabel;
+  document.getElementById('reportScore').style.color = score >= 90 ? '#27ae60' : (score >= 70 ? '#e67e22' : '#e74c3c');
+
+  // Render report
+  var reportHtml = '';
+
+  // Summary
+  reportHtml += '<div style="padding:14px;font-size:13px;line-height:1.8">';
+  reportHtml += '<b>分析范围：</b>' + state.province + ' · ' + state.level + '医院<br>';
+  reportHtml += '<b>费用项目：</b>' + state.items.length + ' 项，合计 ¥' + grandTotal.toFixed(2) + '<br>';
+  reportHtml += '<b>比对标项：</b>' + checkedCount + ' 项<br>';
+  reportHtml += '<b>发现疑点：</b>' + issues.length + ' 项';
+  if (totalOvercharge > 0) {
+    reportHtml += '，疑似超标合计 ¥<span style="color:#e74c3c;font-weight:700">' + totalOvercharge.toFixed(2) + '</span>';
+  }
+  reportHtml += '</div>';
+
+  // Category breakdown bars
+  var barColors = ['#3498db','#e74c3c','#2ecc71','#f39c12','#9b59b6','#1abc9c','#e67e22','#34495e','#16a085','#7f8c8d'];
+  var ci = 0;
+  reportHtml += '<div class="report-cats" style="padding:0 14px 14px">';
+  reportHtml += '<div style="font-size:13px;font-weight:600;margin-bottom:8px">📊 费用分类占比</div>';
+  for (var ck in catTotals) {
+    var pct = Math.round(catTotals[ck] / grandTotal * 100);
+    reportHtml += '<div class="cat-bar">';
+    reportHtml += '<div class="cat-label"><span class="cat-name">' + ck + '</span><span class="cat-amount">¥' + catTotals[ck].toFixed(2) + ' (' + pct + '%)</span></div>';
+    reportHtml += '<div class="cat-track"><div class="cat-fill" style="width:' + pct + '%;background:' + barColors[ci % barColors.length] + '"></div></div>';
+    if (catIssues[ck]) {
+      reportHtml += '<div class="cat-warn">⚠️ ' + catIssues[ck] + '项异常</div>';
+    }
+    reportHtml += '</div>';
+    ci++;
+  }
+  reportHtml += '</div>';
+
+  // Issues list
+  if (issues.length > 0) {
+    reportHtml += '<div style="padding:0 14px 14px;font-size:13px;font-weight:600">🔍 详细分析</div>';
+    reportHtml += '<div class="issue-list">';
+    for (var x = 0; x < issues.length; x++) {
+      var iss = issues[x];
+      var svClass = iss.severity === 'high' ? 'sev-high' : (iss.severity === 'mid' ? 'sev-mid' : (iss.severity === 'low' ? 'sev-low' : 'sev-ok'));
+      var svLabel = iss.severity === 'high' ? '高危' : (iss.severity === 'mid' ? '注意' : (iss.severity === 'low' ? '提示' : '信息'));
+      reportHtml += '<div class="issue-item">';
+      reportHtml += '<span class="issue-icon">' + iss.icon + '</span>';
+      reportHtml += '<div class="issue-body"><div class="issue-title">' + iss.title + '</div><div class="issue-detail">' + iss.detail + '</div></div>';
+      reportHtml += '<span class="issue-severity ' + svClass + '">' + svLabel + '</span>';
+      reportHtml += '</div>';
+    }
+    reportHtml += '</div>';
+  } else {
+    reportHtml += '<div style="text-align:center;padding:20px;color:#27ae60;font-size:14px">✅ 未发现明显问题，费用基本合规</div>';
+  }
+
+  // Disclaimer
+  reportHtml += '<div style="padding:12px 14px;font-size:10px;color:#aaa;line-height:1.6;text-align:center">分析仅供参考，不构成投诉或法律依据。实际费用以当地医保局核定为准。</div>';
+
+  document.getElementById('reportContent').innerHTML = reportHtml;
+  goStep(4);
+}
+
+function fuzzyMatchItem(name, priceDB) {
+  if (!name || name.length < 2) return null;
+  var bestMatch = null;
+  var bestLen = 0;
+  for (var cat in priceDB) {
+    for (var item in priceDB[cat]) {
+      // Try exact match first
+      if (name === item) return { range: priceDB[cat][item], cat: cat };
+      // Try contains
+      var itemKey = item.replace(/\/.*$/, '');
+      if (name.indexOf(itemKey) >= 0 && itemKey.length > bestLen) {
+        bestMatch = { range: priceDB[cat][item], cat: cat };
+        bestLen = itemKey.length;
+      }
+      // Try item contains name keywords
+      var nameCore = name.replace(/[（(].*[)）]/g, '').replace(/[一二三四五六七八九十]/g, '');
+      if (itemKey.indexOf(nameCore) >= 0 && nameCore.length > bestLen) {
+        bestMatch = { range: priceDB[cat][item], cat: cat };
+        bestLen = nameCore.length;
+      }
+    }
+  }
+  return bestMatch;
+}
+
+// ==================== EXPORT ====================
+function exportReport() {
+  var btn = document.getElementById('btnExport');
+  btn.textContent = '正在生成报告...';
+  btn.disabled = true;
+
+  if (typeof html2canvas === 'undefined') {
+    // Fallback: generate text report
+    generateTextReport();
+    btn.textContent = '📥 导出分析报告';
+    btn.disabled = false;
+    return;
+  }
+
+  var reportEl = document.getElementById('reportCard');
+  html2canvas(reportEl, { scale: 2, backgroundColor: '#ffffff', useCORS: true }).then(function(canvas) {
+    var link = document.createElement('a');
+    link.download = '费用清单分析报告_' + (state.province || '') + '.png';
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+    btn.textContent = '📥 导出分析报告';
+    btn.disabled = false;
+    showToast('报告已下载');
+  }).catch(function() {
+    generateTextReport();
+    btn.textContent = '📥 导出分析报告';
+    btn.disabled = false;
+  });
+}
+
+function generateTextReport() {
+  var grandTotal = 0;
+  for (var i = 0; i < state.items.length; i++) {
+    grandTotal += parseFloat(state.items[i].total) || 0;
+  }
+  var text = '住院费用清单分析报告\n';
+  text += '========================\n';
+  text += '省份：' + state.province + '\n';
+  text += '医院等级：' + state.level + '\n';
+  text += '项目数：' + state.items.length + ' 项\n';
+  text += '总费用：¥' + grandTotal.toFixed(2) + '\n\n';
+  text += '费用明细：\n';
+  for (var j = 0; j < state.items.length; j++) {
+    var it = state.items[j];
+    text += (j+1) + '. ' + it.name + ' ×' + it.qty + ' ¥' + (parseFloat(it.total)||0).toFixed(2) + ' [' + it.cat + ']\n';
+  }
+  text += '\n⚠️ 本报告仅供参考，不构成法律依据。\n';
+  var blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+  var link = document.createElement('a');
+  link.download = '费用清单分析报告_' + (state.province||'') + '.txt';
+  link.href = URL.createObjectURL(blob);
+  link.click();
+  showToast('报告已下载（文本格式）');
+}
+
+// ==================== GLOSSARY / 名词解释 ====================
+var GLOSSARY_DB = {
+  // 护理类
+  "压疮护理": { desc: "对长期卧床不能自主翻身的患者进行皮肤观察和护理，预防和治疗压力性损伤（褥疮）。包括定时翻身、皮肤清洁、使用减压垫等措施。", tags: ["护理费","长期卧床","褥疮"], note: "一般按日计费，重症患者每日1-2次" },
+  "口腔护理": { desc: "为无法自行完成口腔清洁的患者（如昏迷、术后、插管患者）进行的专业口腔清洁，预防口腔感染和吸入性肺炎。", tags: ["护理费","重症","术后"], note: "通常每日1-2次" },
+  "会阴护理": { desc: "对留置尿管、产后或术后患者的会阴部进行清洁消毒，预防尿路感染和会阴部感染。", tags: ["护理费","导尿","产后"], note: "一般每日1-2次" },
+  "鼻饲护理": { desc: "为通过鼻胃管进食的患者进行管道护理和营养液输注，适用于无法经口进食的患者（如昏迷、吞咽困难）。", tags: ["护理费","营养支持","管饲"] },
+  "气管切开护理": { desc: "对气管切开患者进行切口换药、内套管清洗消毒、气道湿化等专业护理，预防感染和气道阻塞。", tags: ["护理费","重症","呼吸"] },
+  "深静脉置管护理": { desc: "对PICC、CVC等深静脉导管进行冲管、换药、敷料更换，预防导管相关感染和血栓。", tags: ["护理费","静脉通路"] },
+  "引流管护理": { desc: "对胸腔、腹腔、伤口等引流管进行观察、固定、更换引流袋/瓶，记录引流量和性质。", tags: ["护理费","术后","引流"] },
+  "造口护理": { desc: "对肠造口、泌尿造口患者进行造口袋更换、皮肤护理和并发症处理指导。", tags: ["护理费","造口"] },
+  "膀胱冲洗": { desc: "通过导尿管向膀胱内注入冲洗液再引流出来，用于清除血块、预防感染或保持尿管通畅。", tags: ["治疗费","泌尿","冲洗"], note: "按次计费" },
+
+  // 护理等级
+  "特级护理": { desc: "最高级别护理，用于病情危重、随时需要抢救的患者。护士24小时专人守护，严密监测生命体征，随时做好抢救准备。", tags: ["护理费","重症监护"], note: "收费最高，日均40-100元不等" },
+  "一级护理": { desc: "用于病情较重、生活完全不能自理的患者。每1小时巡视一次，协助完成日常生活护理，观察病情变化。", tags: ["护理费","重症","卧床"] },
+  "二级护理": { desc: "用于病情稳定但仍需卧床休息、生活部分自理的患者。每2小时巡视一次。", tags: ["护理费","恢复期"] },
+  "三级护理": { desc: "用于病情较轻、生活基本自理的患者。每3小时巡视一次，适用于康复期和轻症患者。", tags: ["护理费","轻症","康复期"] },
+
+  // 检查类
+  "CT平扫": { desc: "计算机断层扫描（Computed Tomography），利用X射线对人体某一部位进行断层扫描后由计算机重建图像。平扫指不注射造影剂的常规扫描。", tags: ["检查费","影像","X线"], note: "按部位计费，头颅/胸部/腹部等各为一个部位" },
+  "CT增强": { desc: "在CT平扫基础上，静脉注射含碘造影剂后进行扫描，能更清晰地显示血管、肿瘤和炎性病灶。费用包含造影剂和注射费。", tags: ["检查费","影像","造影剂"], note: "价格约为平扫的1.5-2倍" },
+  "MRI平扫": { desc: "磁共振成像（Magnetic Resonance Imaging），利用磁场和射频波对人体进行无辐射成像。对软组织、神经系统显示优于CT。平扫指不打药的常规检查。", tags: ["检查费","影像","无辐射"], note: "价格较高，通常400-900元/部位" },
+  "MRI增强": { desc: "MRI扫描时注射含钆造影剂，用于显示肿瘤、炎症、血管病变。造影剂需另计费。", tags: ["检查费","影像","造影剂"], note: "肾功能不全者需谨慎" },
+  "动态心电图": { desc: "24小时连续记录心电图，用于捕捉偶发性心律失常、心肌缺血等常规心电图难以发现的问题。患者佩戴便携记录仪回家，次日取下分析。", tags: ["检查费","心脏","24小时"], note: "又称Holter监测" },
+
+  // 检查类 - 内镜
+  "胃镜检查": { desc: "将带摄像头的软管经口腔伸入食管、胃、十二指肠，直接观察上消化道黏膜情况。用于诊断胃炎、溃疡、肿瘤等，必要时可取活检。", tags: ["检查费","消化","内镜"], note: "通常需空腹6-8小时" },
+  "肠镜检查": { desc: "将结肠镜从肛门伸入，检查整段大肠黏膜。用于筛查结肠癌、诊断息肉、炎症性肠病等。检查前需肠道准备（清空肠道）。", tags: ["检查费","消化","内镜"], note: "肠道准备需提前1天" },
+  "支气管镜检查": { desc: "将支气管镜经口/鼻伸入气管和支气管，用于诊断肺部肿瘤、感染、不明原因咯血等。可同时取灌洗液或活检。", tags: ["检查费","呼吸","内镜"] },
+
+  // 化验类
+  "肝功能全套": { desc: "检测谷丙转氨酶(ALT)、谷草转氨酶(AST)、总胆红素、直接胆红素、总蛋白、白蛋白等多项指标，综合评估肝脏代谢和损伤情况。", tags: ["化验费","肝脏","生化"], note: "通常需空腹抽血" },
+  "肾功能": { desc: "检测肌酐(Cr)、尿素氮(BUN)、尿酸(UA)等指标，评估肾脏滤过功能和代谢废物清除能力。", tags: ["化验费","肾脏","生化"] },
+  "凝血功能": { desc: "检测PT、APTT、TT、FIB等指标，评估血液凝固能力。术前必查项，也用于监测抗凝药物效果。", tags: ["化验费","术前","抗凝"] },
+  "肿瘤标志物": { desc: "检测血液中与肿瘤相关的蛋白质或其他物质（如CEA、AFP、CA125、CA19-9等），用于肿瘤筛查和疗效监测，单项约70-150元。", tags: ["化验费","肿瘤筛查"], note: "单项检测，非一次性全套" },
+
+  // 治疗类
+  "静脉输液": { desc: "通过静脉穿刺将药物或液体直接输注到血液中。包含穿刺、输液器、观察等。不包括药费。", tags: ["治疗费","静脉","输液"], note: "按次计费，药费另算" },
+  "静脉留置针": { desc: "在静脉内放置软管针（留置针），可保留数天，避免反复穿刺。常用于需要多次输液的患者。", tags: ["材料费","静脉通路"] },
+  "雾化吸入": { desc: "将药物通过雾化装置变成微小颗粒，患者通过口含器或面罩吸入，用于治疗哮喘、慢阻肺、支气管炎等呼吸道疾病。", tags: ["治疗费","呼吸","药物"] },
+  "吸氧": { desc: "通过鼻导管或面罩为患者提供高于空气浓度的氧气，用于纠正低氧血症。按小时计费。", tags: ["治疗费","呼吸","吸氧"], note: "按小时计费，约3-9元/小时" },
+  "心电监护": { desc: "使用监护仪持续监测心率、血压、呼吸、血氧饱和度等生命体征。用于术后、重症和病情不稳定患者。", tags: ["治疗费","重症","监测"], note: "按小时或按日计费" },
+  "导尿": { desc: "将导尿管经尿道插入膀胱引流尿液。用于尿潴留、手术麻醉后、危重患者尿量监测等。", tags: ["治疗费","泌尿"], note: "按次计费，含导尿管材料费" },
+  "灌肠": { desc: "通过肛门将液体注入大肠，用于术前清肠、解除便秘或药物保留灌肠治疗。", tags: ["治疗费","消化","肠道准备"] },
+
+  // 换药类
+  "换药（小换药）": { desc: "小面积伤口（如缝线伤口、小切口）的消毒、更换敷料。伤口面积不超过5cm。", tags: ["治疗费","换药","小伤口"] },
+  "换药（中换药）": { desc: "中等面积伤口（5-15cm）的消毒清创和敷料更换，如腹部切口、较大创伤。", tags: ["治疗费","换药","中等伤口"] },
+  "换药（大换药）": { desc: "大面积伤口（超过15cm）或复杂伤口（如烧伤、褥疮、感染伤口）的清创消毒和敷料更换。", tags: ["治疗费","换药","大伤口"] },
+
+  // 注射类
+  "肌肉注射": { desc: "将药物注射到肌肉组织（通常为臀大肌），药物通过肌肉丰富的血管缓慢吸收。俗称「打屁股针」。", tags: ["治疗费","注射"], note: "按次计费，药费另算" },
+  "皮下注射": { desc: "将药物注射到皮下组织（如腹部、上臂），用于胰岛素、低分子肝素等需要缓慢吸收的药物。", tags: ["治疗费","注射"] },
+  "皮内注射": { desc: "将微量药液注入表皮与真皮之间，主要用于过敏试验（如青霉素皮试）和结核菌素试验。", tags: ["治疗费","过敏试验"] },
+
+  // 诊查类
+  "住院诊查费": { desc: "住院期间医生每日查房、观察病情、制定和调整治疗方案的劳务费用，按住院天数计收。", tags: ["诊查费","住院","每日"], note: "按日计费，10-35元/天" },
+  "会诊费": { desc: "邀请其他科室或外院专家共同讨论疑难病例的诊断和治疗方案所收取的费用。", tags: ["诊查费","多学科","专家"] },
+  "多学科会诊": { desc: "三个及以上科室的专家同时参与讨论，为复杂病例如肿瘤患者制定综合治疗方案。费用高于普通会诊。", tags: ["诊查费","MDT","肿瘤"] },
+
+  // 床位/材料
+  "普通病房床位费": { desc: "普通多人间病房（3人及以上）的床位使用费，包含基本床上用品、房间清洁和设施使用。", tags: ["床位费","多人间"], note: "按日计费，35-65元/天" },
+  "重症监护病房": { desc: "ICU/CCU等重症监护病房费用，配备专业监护设备和专职医护人员，用于危重患者抢救和严密监护。", tags: ["床位费","ICU","重症"] },
+  "医用耗材": { desc: "一次性使用的医疗器械和材料，包括注射器、输液器、导管、敷料、手套等。通常按实际使用量计费。", tags: ["材料费","耗材","一次性"] },
+  "高值耗材": { desc: "单价较高的植入性或介入性医用材料，如心脏支架、人工关节、钢板螺钉、吻合器等。", tags: ["材料费","植入","高值"], note: "单项千元以上，术前需签知情同意" },
+
+  // 手术麻醉
+  "麻醉费": { desc: "手术麻醉的劳务技术费用，包含麻醉前评估、麻醉实施、术中监测和术后复苏管理。不包含麻醉药品费。", tags: ["手术费","麻醉"], note: "按麻醉方式（全麻/椎管/局麻）和手术时长计费" },
+  "手术费": { desc: "手术操作本身的劳务技术费用，不包含麻醉费、材料费和药费。按手术难度分为一至四级，级别越高费用越高。", tags: ["手术费","劳务"], note: "材料费、药费、麻醉费另计" },
+  "术后镇痛": { desc: "手术后通过镇痛泵或药物持续缓解疼痛的治疗。最常见的是静脉自控镇痛（PCA），患者可自行按需追加剂量。", tags: ["治疗费","术后","镇痛"] },
+
+  // 药品相关
+  "西药费": { desc: "化学合成药物费用，包括口服药、注射剂、外用制剂等。是住院费用中占比通常最大的部分。", tags: ["药品费","西药"], note: "药品价格受招标采购、厂家、规格影响大" },
+  "中成药费": { desc: "经批准生产的中药制剂费用，如口服液、颗粒剂、胶囊、注射液等剂型。", tags: ["药品费","中药"], note: "注意：部分中成药注射液价格较高" },
+  "中药饮片费": { desc: "按处方调配的散装中药饮片费用，通常需要煎煮后服用。一般按克或按付计费。", tags: ["药品费","中药","饮片"] },
+
+  // 其他常见
+  "救护车费": { desc: "使用120或医院救护车转运患者的费用，通常按里程计费。市内转运和跨市转运价格不同。", tags: ["其他费用","转运","急救"] },
+  "健康咨询": { desc: "医生为患者及家属提供的疾病知识、治疗方案、康复指导等咨询服务。部分医院纳入诊查费不另收。", tags: ["诊查费","咨询"] },
+  "尸体料理": { desc: "对去世患者进行遗体清洁、整容、包裹等处理。包括堵塞口鼻肛门、清洁身体、穿着衣物等。", tags: ["其他费用","终末处理"] },
+  "病历复印费": { desc: "根据患者或家属要求复印住院病历（病历首页、出院小结、检查报告等）收取的费用。", tags: ["其他费用","病案","文书"], note: "按复印页数计费，通常0.5-1元/页" },
+};
+
+function searchGlossary() {
+  var input = document.getElementById('glossaryInput');
+  var kw = (input.value || '').trim();
+  var resultDiv = document.getElementById('glossaryResult');
+  var noDiv = document.getElementById('glossaryNoResult');
+  var sugDiv = document.getElementById('glossarySuggestions');
+
+  // Hide both result panels
+  resultDiv.classList.remove('show');
+  noDiv.classList.remove('show');
+
+  // Show suggestions when input is empty or short
+  if (kw.length < 2) {
+    showGlossarySuggestions();
+    return;
+  }
+  sugDiv.innerHTML = '';
+
+  // Exact match
+  if (GLOSSARY_DB[kw]) {
+    showGlossaryResult(kw, GLOSSARY_DB[kw]);
+    return;
+  }
+
+  // Fuzzy search
+  var kwLower = kw.toLowerCase();
+  var matches = [];
+  for (var key in GLOSSARY_DB) {
+    var score = 0;
+    var keyLower = key.toLowerCase();
+    if (keyLower === kwLower) score = 100;
+    else if (keyLower.indexOf(kwLower) === 0) score = 80;
+    else if (keyLower.indexOf(kwLower) > 0) score = 60;
+    else {
+      // Check if keyword appears in description
+      var desc = GLOSSARY_DB[key].desc || '';
+      var tags = (GLOSSARY_DB[key].tags || []).join(' ');
+      if (desc.indexOf(kw) >= 0) score = 40;
+      else if (tags.indexOf(kw) >= 0) score = 20;
+    }
+    if (score > 0) matches.push({ key: key, score: score, data: GLOSSARY_DB[key] });
+  }
+  matches.sort(function(a, b) { return b.score - a.score; });
+
+  if (matches.length > 0) {
+    // Show best match result
+    showGlossaryResult(matches[0].key, matches[0].data);
+    // Show other matches as suggestion tags
+    if (matches.length > 1) {
+      var sugHtml = '';
+      for (var i = 1; i < Math.min(matches.length, 8); i++) {
+        sugHtml += '<button class="gs-tag" onclick="selectGlossaryTerm(\'' + escHtmlJs(matches[i].key) + '\')">' + matches[i].key + '</button>';
+      }
+      sugDiv.innerHTML = sugHtml;
+    }
+  } else {
+    noDiv.classList.add('show');
+  }
+}
+
+function showGlossarySuggestions() {
+  var sugDiv = document.getElementById('glossarySuggestions');
+  var hotTerms = ['压疮护理','特级护理','CT平扫','CT增强','胃镜检查','静脉输液','换药（大换药）','重症监护病房','肿瘤标志物','肝功能全套','麻醉费','高值耗材'];
+  var html = '';
+  for (var i = 0; i < hotTerms.length; i++) {
+    html += '<button class="gs-tag" onclick="selectGlossaryTerm(\'' + escHtmlJs(hotTerms[i]) + '\')">' + hotTerms[i] + '</button>';
+  }
+  sugDiv.innerHTML = html;
+}
+
+function selectGlossaryTerm(term) {
+  document.getElementById('glossaryInput').value = term;
+  searchGlossary();
+}
+
+function showGlossaryResult(name, data) {
+  document.getElementById('glossaryNoResult').classList.remove('show');
+  var resultDiv = document.getElementById('glossaryResult');
+  document.getElementById('grName').textContent = name;
+  var tagsHtml = '';
+  for (var i = 0; i < data.tags.length; i++) {
+    tagsHtml += '<span>' + data.tags[i] + '</span>';
+  }
+  document.getElementById('grTags').innerHTML = tagsHtml;
+  document.getElementById('grDesc').textContent = data.desc;
+  document.getElementById('grNote').textContent = data.note ? '💡 ' + data.note : '';
+  resultDiv.classList.add('show');
+  document.getElementById('glossarySuggestions').innerHTML = '';
+}
+
+function escHtmlJs(s) { return (s || '').replace(/'/g, "\\'").replace(/\n/g, '\\n'); }
+
+// ==================== UTILS ====================
+function showToast(msg) {
+  var el = document.createElement('div');
+  el.textContent = msg;
+  el.style.cssText = 'position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:#333;color:#fff;padding:10px 24px;border-radius:20px;font-size:13px;z-index:9999;pointer-events:none;animation:fadeOut 2s forwards';
+  document.body.appendChild(el);
+  setTimeout(function() { el.remove(); }, 2200);
+}
+
+function resetAll() {
+  state = { imageData: null, items: [], step: 1, province: '', level: '' };
+  resetImage();
+  document.getElementById('previewWrap').style.display = 'none';
+  document.getElementById('uploadZone').style.display = 'block';
+  document.querySelector('.upload-btns').style.display = 'flex';
+  document.getElementById('ocrProgress').style.display = 'none';
+  document.getElementById('province').value = '';
+  document.getElementById('hospitalLevel').value = '';
+  goStep(1);
+}
+
+// ==================== INIT ====================
+document.addEventListener('DOMContentLoaded', function() {
+  // Check for html2canvas
+  if (typeof html2canvas === 'undefined') {
+    console.warn('html2canvas not loaded, export will use text format');
+  }
+});
+
+// Add CSS animation for toast
+var toastStyle = document.createElement('style');
+toastStyle.textContent = '@keyframes fadeOut{0%,70%{opacity:1}100%{opacity:0}}';
+document.head.appendChild(toastStyle);
+</script>
+</body>
+</html>

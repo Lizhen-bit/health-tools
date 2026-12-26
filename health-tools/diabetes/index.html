@@ -1,0 +1,849 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>糖尿病管理 - 人体维修指南</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif; background:#f5f7fa; color:#333; padding-bottom:80px; }
+
+.header { background:linear-gradient(135deg, #e67e22 0%, #d35400 100%); color:white; padding:20px 16px 60px; position:relative; }
+.header h1 { font-size:20px; font-weight:600; }
+.header p { font-size:13px; opacity:0.9; margin-top:4px; }
+
+/* 血糖卡片 */
+.glucose-card { background:white; border-radius:16px; margin:-40px 16px 16px; padding:20px; box-shadow:0 4px 20px rgba(0,0,0,0.08); position:relative; z-index:10; }
+.glucose-display { display:flex; align-items:baseline; justify-content:center; gap:4px; margin:16px 0; }
+.glucose-number { font-size:56px; font-weight:700; color:#e67e22; line-height:1; }
+.glucose-unit { font-size:16px; color:#999; }
+.glucose-label { text-align:center; color:#666; font-size:14px; margin-bottom:8px; }
+.glucose-level { text-align:center; padding:8px 16px; border-radius:20px; font-size:14px; font-weight:600; margin-bottom:16px; }
+
+/* 等级颜色 */
+.level-low { background:#d4edda; color:#155724; } /* 低血糖 */
+.level-normal { background:#d4edda; color:#155724; }
+.level-prediabetes { background:#fff3cd; color:#856404; }
+.level-diabetes { background:#f8d7da; color:#721c24; }
+.level-high { background:#721c24; color:white; }
+
+/* 预警 */
+.alert-box { background:#fff3cd; border-left:4px solid #ffc107; border-radius:8px; padding:12px 16px; margin:16px; font-size:14px; color:#856404; display:none; }
+.alert-box.active { display:block; }
+.alert-box .alert-title { font-weight:600; margin-bottom:4px; }
+.alert-box.emergency { background:#f8d7da; border-left-color:#e74c3c; color:#721c24; }
+
+/* 快捷操作 */
+.quick-actions { display:grid; grid-template-columns:repeat(4, 1fr); gap:12px; padding:0 16px; margin-bottom:16px; }
+.quick-btn { background:white; border-radius:12px; padding:16px 8px; text-align:center; box-shadow:0 2px 8px rgba(0,0,0,0.05); cursor:pointer; transition:transform 0.2s; }
+.quick-btn:active { transform:scale(0.95); }
+.quick-btn .icon { font-size:28px; margin-bottom:8px; }
+.quick-btn .label { font-size:12px; color:#666; }
+
+/* 记录表单 */
+.record-form { background:white; border-radius:16px; margin:16px; padding:20px; box-shadow:0 2px 8px rgba(0,0,0,0.05); display:none; }
+.record-form.active { display:block; }
+.form-title { font-size:16px; font-weight:600; margin-bottom:16px; display:flex; justify-content:space-between; align-items:center; }
+.form-title .close-btn { background:none; border:none; font-size:20px; color:#999; cursor:pointer; }
+.input-group { margin-bottom:16px; }
+.input-group label { display:block; font-size:14px; color:#666; margin-bottom:6px; }
+.input-group input, .input-group select, .input-group textarea { width:100%; padding:12px; border:1px solid #e0e0e0; border-radius:8px; font-size:16px; outline:none; transition:border-color 0.2s; }
+.input-group input:focus, .input-group select:focus { border-color:#e67e22; }
+.submit-btn { width:100%; padding:14px; background:linear-gradient(135deg, #e67e22 0%, #d35400 100%); color:white; border:none; border-radius:10px; font-size:16px; font-weight:600; cursor:pointer; }
+
+/* 7点法 */
+.seven-point-form { background:white; border-radius:16px; margin:16px; padding:20px; box-shadow:0 2px 8px rgba(0,0,0,0.05); display:none; }
+.point-grid { display:grid; grid-template-columns:repeat(2, 1fr); gap:12px; }
+.point-item { padding:12px; border:1px solid #e0e0e0; border-radius:8px; }
+.point-item label { font-size:13px; color:#666; display:block; margin-bottom:4px; }
+.point-item input { width:100%; padding:8px; border:1px solid #e0e0e0; border-radius:6px; font-size:14px; }
+
+/* 历史记录 */
+.history-section { padding:0 16px; }
+.section-title { font-size:16px; font-weight:600; margin:20px 0 12px; display:flex; justify-content:space-between; align-items:center; }
+.history-list { background:white; border-radius:16px; overflow:hidden; box-shadow:0 2px 8px rgba(0,0,0,0.05); }
+.history-item { padding:16px; border-bottom:1px solid #f0f0f0; display:flex; justify-content:space-between; align-items:center; }
+.history-item:last-child { border-bottom:none; }
+.history-item .glucose-val { font-size:18px; font-weight:600; }
+.history-item .time { font-size:13px; color:#999; }
+.history-item .point-tag { font-size:12px; padding:4px 10px; border-radius:12px; }
+
+/* 统计 */
+.stats-grid { display:grid; grid-template-columns:repeat(2, 1fr); gap:12px; padding:0 16px; margin-bottom:16px; }
+.stat-card { background:white; border-radius:12px; padding:16px; box-shadow:0 2px 8px rgba(0,0,0,0.05); }
+.stat-label { font-size:12px; color:#999; margin-bottom:4px; }
+.stat-value { font-size:24px; font-weight:700; color:#e67e22; }
+.stat-unit { font-size:12px; color:#999; }
+
+/* HbA1c */
+.hba1c-section { background:white; border-radius:16px; margin:16px; padding:20px; box-shadow:0 2px 8px rgba(0,0,0,0.05); display:none; }
+.hba1c-form { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:16px; }
+
+/* 图表 */
+.chart-container { background:white; border-radius:16px; padding:16px; box-shadow:0 2px 8px rgba(0,0,0,0.05); margin:16px; }
+
+/* 底部导航 */
+.bottom-nav { position:fixed; bottom:0; left:0; right:0; background:white; border-top:1px solid #e0e0e0; display:flex; justify-content:space-around; padding:8px 0; z-index:100; }
+.nav-item { text-align:center; cursor:pointer; padding:4px; flex:1; }
+.nav-item .nav-icon { font-size:24px; margin-bottom:2px; }
+.nav-item .nav-label { font-size:11px; color:#999; }
+.nav-item.active .nav-label { color:#e67e22; font-weight:600; }
+
+/* 空状态 */
+.empty-state { text-align:center; padding:40px 20px; color:#999; }
+.empty-icon { font-size:48px; margin-bottom:16px; }
+.empty-text { font-size:14px; }
+
+/* 标签页 */
+.tab-bar { display:flex; border-bottom:1px solid #e0e0e0; margin-bottom:16px; }
+.tab-item { flex:1; text-align:center; padding:12px; cursor:pointer; font-size:14px; color:#999; border-bottom:2px solid transparent; }
+.tab-item.active { color:#e67e22; border-bottom-color:#e67e22; font-weight:600; }
+</style>
+</head>
+<body>
+
+<!-- 顶部导航 -->
+<div class="header">
+  <h1>🩸 糖尿病管理</h1>
+  <p>科学控糖，健康生活</p>
+</div>
+
+<!-- 当前血糖卡片 -->
+<div class="glucose-card" id="glucoseCard">
+  <div class="glucose-label">最近一次测量</div>
+  <div class="glucose-display">
+    <span class="glucose-number" id="lastGlucose">--</span>
+    <span class="glucose-unit">mmol/L</span>
+  </div>
+  <div class="glucose-level" id="glucoseLevel">暂无数据</div>
+  <div class="glucose-label" id="lastGlucoseTime" style="margin-top:8px;">--</div>
+</div><div id="syncBar" style="background:#f0f8ff;padding:10px 16px;display:flex;align-items:center;gap:8px;font-size:13px;border-bottom:1px solid #bde0fe;">
+  <span style="color:#0a4a4a;white-space:nowrap;">用户码：</span>
+  <input id="userCodeInput" type="text" placeholder="输入后保存" style="flex:1;padding:6px 10px;border:1px solid #bde0fe;border-radius:6px;font-size:13px;" />
+  <button onclick="saveUserCode()" style="background:#0a4a4a;color:white;border:none;padding:6px 12px;border-radius:6px;font-size:13px;cursor:pointer;white-space:nowrap;">保存</button>
+  <button onclick="syncToCloud()" style="background:#27ae60;color:white;border:none;padding:6px 12px;border-radius:6px;font-size:13px;cursor:pointer;white-space:nowrap;">⬆上传</button>
+  <button onclick="syncFromCloud()" style="background:#3498db;color:white;border:none;padding:6px 12px;border-radius:6px;font-size:13px;cursor:pointer;white-space:nowrap;">⬇下载</button>
+</div>
+
+
+<!-- 预警提示 -->
+<div class="alert-box" id="alertBox">
+  <div class="alert-title" id="alertTitle">⚠️ 血糖预警</div>
+  <div class="alert-desc" id="alertDesc"></div>
+</div>
+
+<!-- 数据统计 -->
+<div class="stats-grid">
+  <div class="stat-card">
+    <div class="stat-label">平均空腹血糖</div>
+    <div class="stat-value" id="avgFasting">--</div>
+    <div class="stat-unit">mmol/L</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">平均餐后2h血糖</div>
+    <div class="stat-value" id="avgPostprandial">--</div>
+    <div class="stat-unit">mmol/L</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">测量次数</div>
+    <div class="stat-value" id="totalCount">0</div>
+    <div class="stat-unit">次</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">HbA1c</div>
+    <div class="stat-value" id="hba1cVal">--</div>
+    <div class="stat-unit">%</div>
+  </div>
+</div>
+
+<!-- 快捷操作 -->
+<div class="quick-actions">
+  <div class="quick-btn" onclick="showGlucoseForm()">
+    <div class="icon">📝</div>
+    <div class="label">记录血糖</div>
+  </div>
+  <div class="quick-btn" onclick="showSevenPoint()">
+    <div class="icon">📊</div>
+    <div class="label">7点法记录</div>
+  </div>
+  <div class="quick-btn" onclick="showTrend()">
+    <div class="icon">📈</div>
+    <div class="label">血糖趋势</div>
+  </div>
+  <div class="quick-btn" onclick="showHbA1c()">
+    <div class="icon">🧪</div>
+    <div class="label">HbA1c记录</div>
+  </div>
+</div>
+
+<!-- 血糖记录表单 -->
+<div class="record-form" id="glucoseForm">
+  <div class="form-title">
+    记录血糖
+    <button class="close-btn" onclick="hideGlucoseForm()">✕</button>
+  </div>
+  <form onsubmit="saveGlucose(event)">
+    <div class="input-group">
+      <label>血糖值 (mmol/L)</label>
+      <input type="number" id="glucoseInput" step="0.1" min="1" max="50" required placeholder="如：6.5">
+    </div>
+    <div class="input-group">
+      <label>测量时点</label>
+      <select id="timePointInput">
+        <option value="空腹">空腹（晨起）</option>
+        <option value="早餐后2h">早餐后2h</option>
+        <option value="午餐前">午餐前</option>
+        <option value="午餐后2h">午餐后2h</option>
+        <option value="晚餐前">晚餐前</option>
+        <option value="晚餐后2h">晚餐后2h</option>
+        <option value="睡前">睡前</option>
+        <option value="凌晨">凌晨（3-4点）</option>
+      </select>
+    </div>
+    <div class="input-group">
+      <label>测量时间</label>
+      <input type="datetime-local" id="glucoseTimeInput" required>
+    </div>
+    <div class="input-group">
+      <label>备注</label>
+      <textarea id="glucoseNote" rows="3" placeholder="如：饮食情况、运动、用药"></textarea>
+    </div>
+    <button type="submit" class="submit-btn">保存记录</button>
+  </form>
+</div>
+
+<!-- 7点法记录 -->
+<div class="seven-point-form" id="sevenPointForm">
+  <div class="form-title">
+    7点法血糖记录
+    <button class="close-btn" onclick="hideSevenPoint()">✕</button>
+  </div>
+  <div style="font-size:13px; color:#999; margin-bottom:16px;">请填写以下时点的血糖值（可选填）</div>
+  <form onsubmit="saveSevenPoint(event)">
+    <div class="point-grid">
+      <div class="point-item">
+        <label>空腹</label>
+        <input type="number" step="0.1" id="sp-fasting" placeholder="mmol/L">
+      </div>
+      <div class="point-item">
+        <label>早餐后2h</label>
+        <input type="number" step="0.1" id="sp-breakfast" placeholder="mmol/L">
+      </div>
+      <div class="point-item">
+        <label>午餐前</label>
+        <input type="number" step="0.1" id="sp-lunch-before" placeholder="mmol/L">
+      </div>
+      <div class="point-item">
+        <label>午餐后2h</label>
+        <input type="number" step="0.1" id="sp-lunch-after" placeholder="mmol/L">
+      </div>
+      <div class="point-item">
+        <label>晚餐前</label>
+        <input type="number" step="0.1" id="sp-dinner-before" placeholder="mmol/L">
+      </div>
+      <div class="point-item">
+        <label>晚餐后2h</label>
+        <input type="number" step="0.1" id="sp-dinner-after" placeholder="mmol/L">
+      </div>
+      <div class="point-item">
+        <label>睡前</label>
+        <input type="number" step="0.1" id="sp-bedtime" placeholder="mmol/L">
+      </div>
+      <div class="point-item">
+        <label>凌晨</label>
+        <input type="number" step="0.1" id="sp-midnight" placeholder="mmol/L">
+      </div>
+    </div>
+    <div class="input-group" style="margin-top:16px;">
+      <label>记录日期</label>
+      <input type="date" id="sevenPointDate" required>
+    </div>
+    <button type="submit" class="submit-btn">保存7点法记录</button>
+  </form>
+</div>
+
+<!-- HbA1c记录 -->
+<div class="hba1c-section" id="hba1cSection">
+  <div class="form-title">
+    HbA1c（糖化血红蛋白）记录
+    <button class="close-btn" onclick="hideHbA1c()">✕</button>
+  </div>
+  <form onsubmit="saveHbA1c(event)">
+    <div class="hba1c-form">
+      <div class="input-group">
+        <label>HbA1c (%)</label>
+        <input type="number" id="hba1cInput" step="0.1" min="4" max="20" required placeholder="如：6.5">
+      </div>
+      <div class="input-group">
+        <label>检测日期</label>
+        <input type="date" id="hba1cDate" required>
+      </div>
+    </div>
+    <button type="submit" class="submit-btn">保存HbA1c记录</button>
+  </form>
+  <div id="hba1cHistory" style="margin-top:16px;"></div>
+</div>
+
+<!-- 血糖趋势图 -->
+<div class="chart-container" id="trendChart" style="display:none;">
+  <canvas id="glucoseChart"></canvas>
+</div>
+
+<!-- 历史记录 -->
+<div class="history-section">
+  <div class="section-title">血糖记录历史</div>
+  <div class="history-list" id="historyList">
+    <div class="empty-state">
+      <div class="empty-icon">🩸</div>
+      <div class="empty-text">暂无记录，点击上方"记录血糖"开始</div>
+    </div>
+  </div>
+</div>
+
+<!-- 底部导航 -->
+<div class="bottom-nav">
+  <div class="nav-item active" onclick="switchTab('home')">
+    <div class="nav-icon">🏠</div>
+    <div class="nav-label">首页</div>
+  </div>
+  <div class="nav-item" onclick="switchTab('history')">
+    <div class="nav-icon">📋</div>
+    <div class="nav-label">记录</div>
+  </div>
+  <div class="nav-item" onclick="switchTab('trend')">
+    <div class="nav-icon">📈</div>
+    <div class="nav-label">趋势</div>
+  </div>
+  <div class="nav-item" onclick="switchTab('hba1c')">
+    <div class="nav-icon">🧪</div>
+    <div class="nav-label">HbA1c</div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+// ============ 数据初始化 ============
+let glucoseRecords = JSON.parse(localStorage.getItem('glucoseRecords') || '[]');
+let sevenPointRecords = JSON.parse(localStorage.getItem('sevenPointRecords') || '[]');
+let hba1cRecords = JSON.parse(localStorage.getItem('hba1cRecords') || '[]');
+let glucoseChartInstance = null;
+
+// ============ 页面加载 ============
+window.onload = function() {
+  const now = new Date();
+  const tzOffset = now.getTimezoneOffset() * 60000;
+  const localISO = new Date(now - tzOffset).toISOString().slice(0, 16);
+  document.getElementById('glucoseTimeInput').value = localISO;
+  document.getElementById('sevenPointDate').value = new Date().toISOString().slice(0, 10);
+  document.getElementById('hba1cDate').value = new Date().toISOString().slice(0, 10);
+  
+  loadLastGlucose();
+  loadStats();
+  loadHistory();
+  checkAlert();
+  loadHbA1cHistory();
+};
+
+// ============ 血糖分级判断 ============
+function getGlucoseLevel(value, timePoint) {
+  // 根据测量时点判断
+  if (timePoint === '空腹') {
+    if (value < 3.9) return { level: '低血糖', class: 'level-low', alert: true };
+    if (value >= 3.9 && value < 6.1) return { level: '正常空腹血糖', class: 'level-normal', alert: false };
+    if (value >= 6.1 && value < 7.0) return { level: '空腹血糖受损', class: 'level-prediabetes', alert: false };
+    if (value >= 7.0 && value < 13.9) return { level: '糖尿病范围', class: 'level-diabetes', alert: false };
+    return { level: '高血糖（需就医）', class: 'level-high', alert: true };
+  } else {
+    // 餐后2h
+    if (value < 3.9) return { level: '低血糖', class: 'level-low', alert: true };
+    if (value >= 3.9 && value < 7.8) return { level: '正常餐后血糖', class: 'level-normal', alert: false };
+    if (value >= 7.8 && value < 11.1) return { level: '糖耐量异常', class: 'level-prediabetes', alert: false };
+    if (value >= 11.1 && value < 16.7) return { level: '糖尿病范围', class: 'level-diabetes', alert: false };
+    return { level: '高血糖（需就医）', class: 'level-high', alert: true };
+  }
+}
+
+// ============ 加载最近血糖 ============
+function loadLastGlucose() {
+  if (glucoseRecords.length === 0 && sevenPointRecords.length === 0) return;
+  
+  // 优先使用单点记录
+  let lastRecord;
+  if (glucoseRecords.length > 0) {
+    lastRecord = glucoseRecords[glucoseRecords.length - 1];
+  }
+  
+  if (!lastRecord && sevenPointRecords.length > 0) {
+    const last7 = sevenPointRecords[sevenPointRecords.length - 1];
+    // 使用7点法中的空腹血糖
+    if (last7.fasting) {
+      lastRecord = { glucose: last7.fasting, timePoint: '空腹', time: last7.date + 'T08:00' };
+    }
+  }
+  
+  if (!lastRecord) return;
+  
+  document.getElementById('lastGlucose').textContent = lastRecord.glucose;
+  
+  const glucoseLevel = getGlucoseLevel(lastRecord.glucose, lastRecord.timePoint || '空腹');
+  const levelEl = document.getElementById('glucoseLevel');
+  levelEl.textContent = glucoseLevel.level;
+  levelEl.className = 'glucose-level ' + glucoseLevel.class;
+  
+  if (lastRecord.time) {
+    document.getElementById('lastGlucoseTime').textContent = formatTime(lastRecord.time) + ' | ' + (lastRecord.timePoint || '');
+  }
+}
+
+// ============ 加载统计 ============
+function loadStats() {
+  if (glucoseRecords.length === 0) return;
+  
+  const fasting = glucoseRecords.filter(r => r.timePoint === '空腹');
+  const postprandial = glucoseRecords.filter(r => r.timePoint.includes('后'));
+  
+  if (fasting.length > 0) {
+    const avg = (fasting.reduce((sum, r) => sum + r.glucose, 0) / fasting.length).toFixed(1);
+    document.getElementById('avgFasting').textContent = avg;
+  }
+  
+  if (postprandial.length > 0) {
+    const avg = (postprandial.reduce((sum, r) => sum + r.glucose, 0) / postprandial.length).toFixed(1);
+    document.getElementById('avgPostprandial').textContent = avg;
+  }
+  
+  document.getElementById('totalCount').textContent = glucoseRecords.length;
+  
+  // 最新HbA1c
+  if (hba1cRecords.length > 0) {
+    const latest = hba1cRecords[hba1cRecords.length - 1];
+    document.getElementById('hba1cVal').textContent = latest.value;
+  }
+}
+
+// ============ 预警检查 ============
+function checkAlert() {
+  if (glucoseRecords.length === 0) return;
+  
+  const last = glucoseRecords[glucoseRecords.length - 1];
+  const alertBox = document.getElementById('alertBox');
+  
+  if (last.glucose < 3.9) {
+    alertBox.classList.add('active');
+    alertBox.className = 'alert-box emergency active';
+    document.getElementById('alertTitle').textContent = '🚨 低血糖预警';
+    document.getElementById('alertDesc').textContent = `您的血糖为 ${last.glucose} mmol/L，已低于3.9 mmol/L！请立即补充糖分（如：喝糖水、吃糖果），15分钟后复测。如出现意识模糊，请立即就医！`;
+    return;
+  }
+  
+  if (last.glucose >= 16.7) {
+    alertBox.classList.add('active');
+    alertBox.className = 'alert-box emergency active';
+    document.getElementById('alertTitle').textContent = '🚨 高血糖预警';
+    document.getElementById('alertDesc').textContent = `您的血糖为 ${last.glucose} mmol/L，已超过16.7 mmol/L！警惕糖尿病酮症酸中毒风险，请立即就医！`;
+    return;
+  }
+  
+  // 检查最近3次是否都偏高
+  if (glucoseRecords.length >= 3) {
+    const recent3 = glucoseRecords.slice(-3);
+    const allHigh = recent3.every(r => (r.timePoint === '空腹' && r.glucose >= 7.0) || (r.timePoint !== '空腹' && r.timePoint !== '空腹' && r.glucose >= 11.1));
+    if (allHigh) {
+      alertBox.classList.add('active');
+      alertBox.className = 'alert-box active';
+      document.getElementById('alertTitle').textContent = '⚠️ 血糖持续偏高';
+      document.getElementById('alertDesc').textContent = '最近3次测量血糖均偏高，建议尽快就医调整治疗方案。';
+      return;
+    }
+  }
+  
+  alertBox.classList.remove('active');
+}
+
+// ============ 保存血糖记录 ============
+function saveGlucose(event) {
+  event.preventDefault();
+  
+  const glucose = parseFloat(document.getElementById('glucoseInput').value);
+  const timePoint = document.getElementById('timePointInput').value;
+  const time = document.getElementById('glucoseTimeInput').value;
+  const note = document.getElementById('glucoseNote').value;
+  
+  if (glucose < 1 || glucose > 50) {
+    alert('血糖值异常，请检查输入');
+    return;
+  }
+  
+  const record = {
+    id: Date.now().toString(),
+    glucose,
+    timePoint,
+    time,
+    note,
+    createdAt: new Date().toISOString()
+  };
+  
+  glucoseRecords.push(record);
+  localStorage.setItem('glucoseRecords', JSON.stringify(glucoseRecords));
+  
+  // 重置表单
+  document.getElementById('glucoseInput').value = '';
+  document.getElementById('glucoseNote').value = '';
+  
+  hideGlucoseForm();
+  loadLastGlucose();
+  loadStats();
+  loadHistory();
+  checkAlert();
+  
+  alert('✅ 血糖记录保存成功！');
+}
+
+// ============ 保存7点法 ============
+function saveSevenPoint(event) {
+  event.preventDefault();
+  
+  const record = {
+    id: Date.now().toString(),
+    date: document.getElementById('sevenPointDate').value,
+    fasting: parseFloat(document.getElementById('sp-fasting').value) || null,
+    breakfast: parseFloat(document.getElementById('sp-breakfast').value) || null,
+    lunchBefore: parseFloat(document.getElementById('sp-lunch-before').value) || null,
+    lunchAfter: parseFloat(document.getElementById('sp-lunch-after').value) || null,
+    dinnerBefore: parseFloat(document.getElementById('sp-dinner-before').value) || null,
+    dinnerAfter: parseFloat(document.getElementById('sp-dinner-after').value) || null,
+    bedtime: parseFloat(document.getElementById('sp-bedtime').value) || null,
+    midnight: parseFloat(document.getElementById('sp-midnight').value) || null
+  };
+  
+  sevenPointRecords.push(record);
+  localStorage.setItem('sevenPointRecords', JSON.stringify(sevenPointRecords));
+  
+  // 重置表单
+  ['sp-fasting', 'sp-breakfast', 'sp-lunch-before', 'sp-lunch-after', 'sp-dinner-before', 'sp-dinner-after', 'sp-bedtime', 'sp-midnight'].forEach(id => {
+    document.getElementById(id).value = '';
+  });
+  
+  hideSevenPoint();
+  loadLastGlucose();
+  
+  alert('✅ 7点法记录保存成功！');
+}
+
+// ============ 保存HbA1c ============
+function saveHbA1c(event) {
+  event.preventDefault();
+  
+  const value = parseFloat(document.getElementById('hba1cInput').value);
+  const date = document.getElementById('hba1cDate').value;
+  
+  if (value < 4 || value > 20) {
+    alert('HbA1c值异常，请检查输入');
+    return;
+  }
+  
+  const record = {
+    id: Date.now().toString(),
+    value,
+    date
+  };
+  
+  hba1cRecords.push(record);
+  localStorage.setItem('hba1cRecords', JSON.stringify(hba1cRecords));
+  
+  document.getElementById('hba1cInput').value = '';
+  loadStats();
+  loadHbA1cHistory();
+  
+  alert('✅ HbA1c记录保存成功！');
+}
+
+// ============ 加载HbA1c历史 ============
+function loadHbA1cHistory() {
+  const container = document.getElementById('hba1cHistory');
+  
+  if (hba1cRecords.length === 0) {
+    container.innerHTML = '';
+    return;
+  }
+  
+  container.innerHTML = '<div style="font-size:14px; font-weight:500; margin-bottom:8px;">历史记录</div>' +
+    hba1cRecords.slice(-5).reverse().map(r => 
+      `<div style="padding:8px 0; border-bottom:1px solid #f0f0f0; display:flex; justify-content:space-between;">
+        <span>${r.date}</span>
+        <span style="font-weight:600; color:#e67e22;">${r.value}%</span>
+      </div>`
+    ).join('');
+}
+
+// ============ 加载历史记录 ============
+function loadHistory() {
+  const listEl = document.getElementById('historyList');
+  
+  if (glucoseRecords.length === 0) {
+    listEl.innerHTML = '<div class="empty-state"><div class="empty-icon">🩸</div><div class="empty-text">暂无记录，点击上方"记录血糖"开始</div></div>';
+    return;
+  }
+  
+  const recent = glucoseRecords.slice(-10).reverse();
+  listEl.innerHTML = recent.map(record => {
+    const glucoseLevel = getGlucoseLevel(record.glucose, record.timePoint);
+    return `
+      <div class="history-item">
+        <div>
+          <div class="glucose-val" style="color:#e67e22;">${record.glucose} <span style="font-size:14px;color:#999;">mmol/L</span></div>
+          <div class="time">${formatTime(record.time)} | ${record.timePoint}</div>
+        </div>
+        <div class="point-tag ${glucoseLevel.class}">${glucoseLevel.level.split('（')[0]}</div>
+      </div>
+    `;
+  }).join('');
+}
+
+// ============ 显示趋势图 ============
+function showTrend() {
+  const chartEl = document.getElementById('trendChart');
+  chartEl.style.display = 'block';
+  
+  if (glucoseRecords.length === 0) {
+    alert('暂无数据，请先记录血糖');
+    return;
+  }
+  
+  const recent = glucoseRecords.slice(-20);
+  const labels = recent.map(r => r.time.split('T')[0].slice(5) + ' ' + r.timePoint);
+  const data = recent.map(r => r.glucose);
+  
+  if (glucoseChartInstance) glucoseChartInstance.destroy();
+  const ctx = document.getElementById('glucoseChart').getContext('2d');
+  glucoseChartInstance = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [{
+        label: '血糖 (mmol/L)',
+        data,
+        borderColor: '#e67e22',
+        backgroundColor: 'rgba(230, 126, 34, 0.1)',
+        tension: 0.4,
+        fill: true
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        title: { display: true, text: '血糖变化趋势', font: { size: 16 } }
+      },
+      scales: {
+        y: { min: 2, max: 20, title: { display: true, text: 'mmol/L' } }
+      }
+    }
+  });
+  
+  chartEl.scrollIntoView({ behavior: 'smooth' });
+}
+
+// ============ 显示/隐藏表单 ============
+function showGlucoseForm() {
+  document.getElementById('glucoseForm').classList.add('active');
+}
+
+function hideGlucoseForm() {
+  document.getElementById('glucoseForm').classList.remove('active');
+}
+
+function showSevenPoint() {
+  document.getElementById('sevenPointForm').style.display = 'block';
+  document.getElementById('sevenPointForm').scrollIntoView({ behavior: 'smooth' });
+}
+
+function hideSevenPoint() {
+  document.getElementById('sevenPointForm').style.display = 'none';
+}
+
+function showHbA1c() {
+  document.getElementById('hba1cSection').style.display = 'block';
+  document.getElementById('hba1cSection').scrollIntoView({ behavior: 'smooth' });
+}
+
+function hideHbA1c() {
+  document.getElementById('hba1cSection').style.display = 'none';
+}
+
+// ============ 切换标签 ============
+function switchTab(tab) {
+  document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+  
+  switch(tab) {
+    case 'home':
+      document.querySelectorAll('.nav-item')[0].classList.add('active');
+      break;
+    case 'history':
+      document.querySelectorAll('.nav-item')[1].classList.add('active');
+      document.getElementById('historyList').scrollIntoView({ behavior: 'smooth' });
+      break;
+    case 'trend':
+      document.querySelectorAll('.nav-item')[2].classList.add('active');
+      showTrend();
+      break;
+    case 'hba1c':
+      document.querySelectorAll('.nav-item')[3].classList.add('active');
+      showHbA1c();
+      break;
+  }
+}
+
+// ============ 格式化时间 ============
+function formatTime(timeStr) {
+  const d = new Date(timeStr);
+  const month = (d.getMonth() + 1).toString().padStart(2, '0');
+  const day = d.getDate().toString().padStart(2, '0');
+  const hour = d.getHours().toString().padStart(2, '0');
+  const minute = d.getMinutes().toString().padStart(2, '0');
+  return `${month}-${day} ${hour}:${minute}`;
+}
+</script>
+
+<script src="../sync.js">
+// ===== 同步功能所需函数 =====
+window.getLocalData = function() { return sugarRecords || []; };
+window.saveRemoteData = function(data) {
+  sugarRecords = data || [];
+  localStorage.setItem('sugarRecords', JSON.stringify(sugarRecords));
+  renderRecords(); renderChart(); updateStats();
+  console.log('从云端同步了 ' + sugarRecords.length + ' 条血糖记录');
+};
+</script>
+<script>
+// 同步功能 - 内嵌版本（避免外部JS跨域问题）
+// API地址 - 修改为你的服务器地址
+const API_BASE = 'http://42.194.219.135:3000/api'';
+
+// ============ 用户码管理 ============
+function getUserCode() {
+  return localStorage.getItem('user_code') || '';
+}
+
+function saveUserCode() {
+  const codeInput = document.getElementById('userCodeInput');
+  if (!codeInput) return;
+  const code = codeInput.value.trim();
+  if (!code) {
+    alert('请输入用户码');
+    return;
+  }
+  localStorage.setItem('user_code', code);
+  alert('✅ 用户码已保存：' + code);
+}
+
+// 页面加载时自动填入用户码
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', fillUserCode);
+} else {
+  fillUserCode();
+}
+
+function fillUserCode() {
+  const code = getUserCode();
+  const input = document.getElementById('userCodeInput');
+  if (code && input) {
+    input.value = code;
+  }
+}
+
+// ============ 数据同步 ============
+// 获取当前页面的数据类型
+function getDataType() {
+  const path = window.location.pathname;
+  if (path.includes('hypertension')) return 'blood_pressure';
+  if (path.includes('heart-failure')) return 'heart_failure';
+  if (path.includes('diabetes')) return 'blood_sugar';
+  return 'unknown';
+}
+
+// 上传数据到云端
+async function syncToCloud() {
+  const userCode = getUserCode();
+  if (!userCode) {
+    alert('⚠️ 请先输入并保存用户码');
+    return;
+  }
+
+  // 获取本地数据
+  const localData = window.getLocalData ? window.getLocalData() : [];
+  
+  if (localData.length === 0) {
+    alert('📭 没有数据需要上传');
+    return;
+  }
+
+  const btn = event.target;
+  btn.disabled = true;
+  btn.textContent = '上传中...';
+
+  try {
+    const response = await fetch(`${API_BASE}/data`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        user_code: userCode,
+        data_type: getDataType(),
+        data: localData
+      })
+    });
+
+    const result = await response.json();
+    if (result.success) {
+      alert('✅ 上传成功！\n共同步 ' + localData.length + ' 条记录');
+    } else {
+      alert('❌ 上传失败：' + (result.error || '未知错误'));
+    }
+  } catch (error) {
+    alert('❌ 网络错误：' + error.message + '\n\n请确保：\n1. 后端服务已启动\n2. 服务器地址正确\n3. 防火墙已开放3000端口');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '⬆上传';
+  }
+}
+
+// 从云端下载数据
+async function syncFromCloud() {
+  const userCode = getUserCode();
+  if (!userCode) {
+    alert('⚠️ 请先输入并保存用户码');
+    return;
+  }
+
+  const btn = event.target;
+  btn.disabled = true;
+  btn.textContent = '下载中...';
+
+  try {
+    const response = await fetch(`${API_BASE}/data/${encodeURIComponent(userCode)}/${getDataType()}`);
+    const result = await response.json();
+
+    if (result.success && result.data) {
+      // 保存到本地
+      if (window.saveRemoteData) {
+        window.saveRemoteData(result.data);
+        alert('✅ 下载成功！\n共同步 ' + result.data.length + ' 条记录');
+      } else {
+        alert('❌ 页面未实现数据保存函数');
+      }
+    } else {
+      alert('❌ 下载失败：' + (result.error || '没有数据'));
+    }
+  } catch (error) {
+    alert('❌ 网络错误：' + error.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '⬇下载';
+  }
+}
+
+console.log('✅ 同步功能已加载，API地址：' + API_BASE);
+
+</script>
+</body>
+</html>

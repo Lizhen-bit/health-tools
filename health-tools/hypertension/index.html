@@ -1,0 +1,1027 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>高血压管理 - 人体维修指南</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif; background:#f5f7fa; color:#333; padding-bottom:80px; }
+
+/* 顶部导航 */
+.header { background:linear-gradient(135deg, #e74c3c 0%, #c0392b 100%); color:white; padding:20px 16px 60px; position:relative; }
+.header h1 { font-size:20px; font-weight:600; }
+.header p { font-size:13px; opacity:0.9; margin-top:4px; }
+.header .menu-btn { position:absolute; right:16px; top:20px; background:none; border:none; color:white; font-size:24px; cursor:pointer; }
+
+/* 血压卡片 */
+.bp-card { background:white; border-radius:16px; margin:-40px 16px 16px; padding:20px; box-shadow:0 4px 20px rgba(0,0,0,0.08); position:relative; z-index:10; }
+.bp-display { display:flex; align-items:baseline; justify-content:center; gap:8px; margin:16px 0; }
+.bp-number { font-size:56px; font-weight:700; color:#e74c3c; line-height:1; }
+.bp-unit { font-size:16px; color:#999; }
+.bp-divider { font-size:40px; color:#ddd; font-weight:300; }
+.bp-label { text-align:center; color:#666; font-size:14px; margin-bottom:12px; }
+.bp-level { text-align:center; padding:8px 16px; border-radius:20px; font-size:14px; font-weight:600; margin-bottom:16px; }
+.level-normal { background:#d4edda; color:#155724; }
+.level-elevated { background:#fff3cd; color:#856404; }
+.level-hypertension1 { background:#f8d7da; color:#721c24; }
+.level-hypertension2 { background:#f5c6cb; color:#721c24; }
+.level-hypertensive { background:#721c24; color:white; }
+
+/* 快捷操作 */
+.quick-actions { display:grid; grid-template-columns:repeat(4, 1fr); gap:12px; padding:0 16px; margin-bottom:16px; }
+.quick-btn { background:white; border-radius:12px; padding:16px 8px; text-align:center; box-shadow:0 2px 8px rgba(0,0,0,0.05); cursor:pointer; transition:transform 0.2s; }
+.quick-btn:active { transform:scale(0.95); }
+.quick-btn .icon { font-size:28px; margin-bottom:8px; }
+.quick-btn .label { font-size:12px; color:#666; }
+
+/* 记录表单 */
+.record-form { background:white; border-radius:16px; margin:16px; padding:20px; box-shadow:0 2px 8px rgba(0,0,0,0.05); display:none; }
+.record-form.active { display:block; }
+.form-title { font-size:16px; font-weight:600; margin-bottom:16px; display:flex; justify-content:space-between; align-items:center; }
+.form-title .close-btn { background:none; border:none; font-size:20px; color:#999; cursor:pointer; }
+.input-group { margin-bottom:16px; }
+.input-group label { display:block; font-size:14px; color:#666; margin-bottom:6px; }
+.input-group input, .input-group select, .input-group textarea { width:100%; padding:12px; border:1px solid #e0e0e0; border-radius:8px; font-size:16px; outline:none; transition:border-color 0.2s; }
+.input-group input:focus, .input-group select:focus, .input-group textarea:focus { border-color:#e74c3c; }
+.input-row { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.submit-btn { width:100%; padding:14px; background:linear-gradient(135deg, #e74c3c 0%, #c0392b 100%); color:white; border:none; border-radius:10px; font-size:16px; font-weight:600; cursor:pointer; margin-top:8px; }
+.submit-btn:active { opacity:0.9; }
+
+/* 历史记录 */
+.history-section { padding:0 16px; }
+.section-title { font-size:16px; font-weight:600; margin:20px 0 12px; display:flex; justify-content:space-between; align-items:center; }
+.section-title .view-all { font-size:13px; color:#e74c3c; background:none; border:none; cursor:pointer; }
+.history-list { background:white; border-radius:16px; overflow:hidden; box-shadow:0 2px 8px rgba(0,0,0,0.05); }
+.history-item { padding:16px; border-bottom:1px solid #f0f0f0; display:flex; justify-content:space-between; align-items:center; cursor:pointer; }
+.history-item:last-child { border-bottom:none; }
+.history-item .bp-values { font-size:18px; font-weight:600; }
+.history-item .bp-values .sys { color:#e74c3c; }
+.history-item .bp-values .dia { color:#e74c3c; }
+.history-item .time { font-size:13px; color:#999; }
+.history-item .level-tag { font-size:12px; padding:4px 10px; border-radius:12px; }
+
+/* 趋势图 */
+.chart-section { padding:0 16px; }
+.chart-container { background:white; border-radius:16px; padding:16px; box-shadow:0 2px 8px rgba(0,0,0,0.05); margin-bottom:16px; }
+.chart-container canvas { width:100% !important; height:250px !important; }
+
+/* 用药记录 */
+.medication-section { padding:0 16px; }
+.med-list { background:white; border-radius:16px; overflow:hidden; box-shadow:0 2px 8px rgba(0,0,0,0.05); }
+.med-item { padding:16px; border-bottom:1px solid #f0f0f0; display:flex; justify-content:space-between; align-items:center; }
+.med-item:last-child { border-bottom:none; }
+.med-info { flex:1; }
+.med-name { font-size:15px; font-weight:500; }
+.med-detail { font-size:13px; color:#999; margin-top:4px; }
+.med-status { font-size:12px; padding:4px 10px; border-radius:12px; }
+.med-active { background:#d4edda; color:#155724; }
+.med-inactive { background:#f8d7da; color:#721c24; }
+
+/* 预警提示 */
+.alert-box { background:#fff3cd; border-left:4px solid #ffc107; border-radius:8px; padding:12px 16px; margin:16px; font-size:14px; color:#856404; display:none; }
+.alert-box.active { display:block; }
+.alert-box .alert-title { font-weight:600; margin-bottom:4px; }
+.alert-box .alert-desc { font-size:13px; line-height:1.5; }
+
+/* 底部导航 */
+.bottom-nav { position:fixed; bottom:0; left:0; right:0; background:white; border-top:1px solid #e0e0e0; display:flex; justify-content:space-around; padding:8px 0; z-index:100; }
+.nav-item { text-align:center; cursor:pointer; padding:4px; flex:1; }
+.nav-item .nav-icon { font-size:24px; margin-bottom:2px; }
+.nav-item .nav-label { font-size:11px; color:#999; }
+.nav-item.active .nav-label { color:#e74c3c; font-weight:600; }
+
+/* 弹窗 */
+.modal { display:none; position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,0.5); z-index:200; align-items:center; justify-content:center; }
+.modal.active { display:flex; }
+.modal-content { background:white; border-radius:16px; width:90%; max-height:80vh; overflow-y:auto; padding:24px; }
+.modal-title { font-size:18px; font-weight:600; margin-bottom:16px; }
+
+/* 血压分级说明 */
+.bp-levels { background:white; border-radius:16px; margin:16px; padding:20px; box-shadow:0 2px 8px rgba(0,0,0,0.05); }
+.level-item { display:flex; justify-content:space-between; align-items:center; padding:12px 0; border-bottom:1px solid #f0f0f0; }
+.level-item:last-child { border-bottom:none; }
+.level-name { font-size:14px; font-weight:500; }
+.level-range { font-size:14px; color:#666; }
+
+/* 数据统计 */
+.stats-grid { display:grid; grid-template-columns:repeat(2, 1fr); gap:12px; padding:0 16px; margin-bottom:16px; }
+.stat-card { background:white; border-radius:12px; padding:16px; box-shadow:0 2px 8px rgba(0,0,0,0.05); }
+.stat-label { font-size:12px; color:#999; margin-bottom:4px; }
+.stat-value { font-size:24px; font-weight:700; color:#e74c3c; }
+.stat-unit { font-size:12px; color:#999; }
+
+/* 空状态 */
+.empty-state { text-align:center; padding:40px 20px; color:#999; }
+.empty-state .empty-icon { font-size:48px; margin-bottom:16px; }
+.empty-state .empty-text { font-size:14px; }
+</style>
+</head>
+<body>
+
+<!-- 顶部导航 -->
+<div class="header">
+  <h1>🩺 高血压管理</h1>
+  <p>记录血压，守护健康</p>
+  <div style="margin-top:8px;font-size:12px;opacity:0.8;" id="syncStatusHeader">未设置用户ID</div>
+</div><div id="syncBar" style="background:#f0f8ff;padding:10px 16px;display:flex;align-items:center;gap:8px;font-size:13px;border-bottom:1px solid #bde0fe;">
+  <span style="color:#0a4a4a;white-space:nowrap;">用户码：</span>
+  <input id="userCodeInput" type="text" placeholder="输入后保存" style="flex:1;padding:6px 10px;border:1px solid #bde0fe;border-radius:6px;font-size:13px;" />
+  <button onclick="saveUserCode()" style="background:#0a4a4a;color:white;border:none;padding:6px 12px;border-radius:6px;font-size:13px;cursor:pointer;white-space:nowrap;">保存</button>
+  <button onclick="syncToCloud()" style="background:#27ae60;color:white;border:none;padding:6px 12px;border-radius:6px;font-size:13px;cursor:pointer;white-space:nowrap;">⬆上传</button>
+  <button onclick="syncFromCloud()" style="background:#3498db;color:white;border:none;padding:6px 12px;border-radius:6px;font-size:13px;cursor:pointer;white-space:nowrap;">⬇下载</button>
+</div>
+
+
+<!-- 同步栏 -->
+<div style="background:white;margin:0 16px -30px;padding:10px 16px;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,0.08);position:relative;z-index:11;display:flex;align-items:center;gap:10px;font-size:13px;">
+  <span style="color:#999;">用户ID：</span>
+  <input type="text" id="userCodeInput" placeholder="输入你的用户ID" style="flex:1;padding:6px 10px;border:1px solid #e0e0e0;border-radius:6px;font-size:13px;outline:none;" onfocus="this.style.borderColor='#e74c3c'">
+  <button onclick="setUserCode()" style="background:#e74c3c;color:white;border:none;padding:6px 14px;border-radius:6px;font-size:13px;cursor:pointer;">确定</button>
+  <button onclick="syncFromBackend()" id="syncBtn" style="background:#27ae60;color:white;border:none;padding:6px 14px;border-radius:6px;font-size:13px;cursor:pointer;display:none;">🔄 同步</button>
+  <span id="syncStatus" style="color:#999;font-size:12px;"></span>
+</div>
+
+<!-- 当前血压卡片 -->
+<div class="bp-card" id="bpCard">
+  <div class="bp-label">最近一次测量</div>
+  <div class="bp-display">
+    <span class="bp-number" id="lastSys">--</span>
+    <span class="bp-divider">/</span>
+    <span class="bp-number" id="lastDia">--</span>
+  </div>
+  <div class="bp-level" id="bpLevel">暂无数据</div>
+  <div class="bp-label" id="lastTime" style="margin-top:8px;">--</div>
+</div>
+
+<!-- 数据统计 -->
+<div class="stats-grid">
+  <div class="stat-card">
+    <div class="stat-label">平均收缩压</div>
+    <div class="stat-value" id="avgSys">--</div>
+    <div class="stat-unit">mmHg</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">平均舒张压</div>
+    <div class="stat-value" id="avgDia">--</div>
+    <div class="stat-unit">mmHg</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">测量次数</div>
+    <div class="stat-value" id="totalCount">0</div>
+    <div class="stat-unit">次</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">达标率</div>
+    <div class="stat-value" id="达标率">--</div>
+    <div class="stat-unit">%</div>
+  </div>
+</div>
+
+<!-- 预警提示 -->
+<div class="alert-box" id="alertBox">
+  <div class="alert-title">⚠️ 血压预警</div>
+  <div class="alert-desc" id="alertDesc"></div>
+</div>
+
+<!-- 快捷操作 -->
+<div class="quick-actions">
+  <div class="quick-btn" onclick="showRecordForm()">
+    <div class="icon">📝</div>
+    <div class="label">记录血压</div>
+  </div>
+  <div class="quick-btn" onclick="showChart()">
+    <div class="icon">📊</div>
+    <div class="label">趋势图表</div>
+  </div>
+  <div class="quick-btn" onclick="showMedication()">
+    <div class="icon">💊</div>
+    <div class="label">用药记录</div>
+  </div>
+  <div class="quick-btn" onclick="showBPLevels()">
+    <div class="icon">📋</div>
+    <div class="label">血压分级</div>
+  </div>
+</div>
+
+<!-- 记录表单 -->
+<div class="record-form" id="recordForm">
+  <div class="form-title">
+    记录血压
+    <button class="close-btn" onclick="hideRecordForm()">✕</button>
+  </div>
+  <form id="bpForm" onsubmit="saveRecord(event)">
+    <div class="input-row">
+      <div class="input-group">
+        <label>收缩压 (mmHg)</label>
+        <input type="number" id="sysInput" min="60" max="250" required placeholder="如：120">
+      </div>
+      <div class="input-group">
+        <label>舒张压 (mmHg)</label>
+        <input type="number" id="diaInput" min="40" max="150" required placeholder="如：80">
+      </div>
+    </div>
+    <div class="input-group">
+      <label>脉搏 (次/分)</label>
+      <input type="number" id="pulseInput" min="40" max="200" placeholder="可选">
+    </div>
+    <div class="input-group">
+      <label>测量时间</label>
+      <input type="datetime-local" id="timeInput" required>
+    </div>
+    <div class="input-group">
+      <label>测量状态</label>
+      <select id="statusInput">
+        <option value="安静休息5分钟后">安静休息5分钟后</option>
+        <option value="晨起空腹">晨起空腹</option>
+        <option value="餐后2小时">餐后2小时</option>
+        <option value="运动后">运动后</option>
+        <option value="紧张焦虑">紧张焦虑</option>
+      </select>
+    </div>
+    <div class="input-group">
+      <label>备注</label>
+      <textarea id="noteInput" rows="3" placeholder="如：头晕、胸闷等症状"></textarea>
+    </div>
+    <button type="submit" class="submit-btn">保存记录</button>
+  </form>
+</div>
+
+<!-- 历史记录 -->
+<div class="history-section">
+  <div class="section-title">
+    历史记录
+    <button class="view-all" onclick="toggleHistory()">查看全部</button>
+  </div>
+  <div class="history-list" id="historyList">
+    <div class="empty-state">
+      <div class="empty-icon">📝</div>
+      <div class="empty-text">暂无记录，点击上方"记录血压"开始</div>
+    </div>
+  </div>
+</div>
+
+<!-- 趋势图 -->
+<div class="chart-section" id="chartSection" style="display:none;">
+  <div class="section-title">血压趋势图</div>
+  <div class="chart-container">
+    <canvas id="bpChart"></canvas>
+  </div>
+  <div class="chart-container">
+    <canvas id="pulseChart"></canvas>
+  </div>
+</div>
+
+<!-- 用药记录 -->
+<div class="medication-section" id="medSection" style="display:none;">
+  <div class="section-title">
+    用药记录
+    <button class="view-all" onclick="showAddMed()">+ 添加</button>
+  </div>
+  <div class="med-list" id="medList">
+    <div class="empty-state">
+      <div class="empty-icon">💊</div>
+      <div class="empty-text">暂无用药记录</div>
+    </div>
+  </div>
+</div>
+
+<!-- 血压分级说明 -->
+<div class="bp-levels" id="bpLevelsSection" style="display:none;">
+  <div class="section-title">血压分级标准</div>
+  <div class="level-item">
+    <div class="level-name">正常血压</div>
+    <div class="level-range">收缩压 &lt; 120 mmHg<br>舒张压 &lt; 80 mmHg</div>
+  </div>
+  <div class="level-item">
+    <div class="level-name">正常高值</div>
+    <div class="level-range">收缩压 120-139 mmHg<br>舒张压 80-89 mmHg</div>
+  </div>
+  <div class="level-item">
+    <div class="level-name">高血压1级</div>
+    <div class="level-range">收缩压 140-159 mmHg<br>舒张压 90-99 mmHg</div>
+  </div>
+  <div class="level-item">
+    <div class="level-name">高血压2级</div>
+    <div class="level-range">收缩压 160-179 mmHg<br>舒张压 100-109 mmHg</div>
+  </div>
+  <div class="level-item">
+    <div class="level-name">高血压3级</div>
+    <div class="level-range">收缩压 ≥ 180 mmHg<br>舒张压 ≥ 110 mmHg</div>
+  </div>
+  <div class="level-item">
+    <div class="level-name">单纯收缩期高血压</div>
+    <div class="level-range">收缩压 ≥ 140 mmHg<br>舒张压 &lt; 90 mmHg</div>
+  </div>
+</div>
+
+<!-- 底部导航 -->
+<div class="bottom-nav">
+  <div class="nav-item active" onclick="switchTab('home')">
+    <div class="nav-icon">🏠</div>
+    <div class="nav-label">首页</div>
+  </div>
+  <div class="nav-item" onclick="switchTab('history')">
+    <div class="nav-icon">📋</div>
+    <div class="nav-label">记录</div>
+  </div>
+  <div class="nav-item" onclick="switchTab('chart')">
+    <div class="nav-icon">📊</div>
+    <div class="nav-label">趋势</div>
+  </div>
+  <div class="nav-item" onclick="switchTab('medication')">
+    <div class="nav-icon">💊</div>
+    <div class="nav-label">用药</div>
+  </div>
+</div>
+
+<!-- Chart.js CDN -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+<script>
+// =========== 后端API配置 ============
+const API_BASE = (location.hostname === 'localhost' || location.hostname === '127.0.0.1') 
+  ? 'http://42.194.219.135:3000/api' 
+  : 'https://你的服务器地址/api'; // 部署后替换
+
+let currentUserCode = localStorage.getItem('userCode') || '';
+let isSyncing = false;
+
+// =========== 用户ID设置 ============
+function setUserCode() {
+  const input = document.getElementById('userCodeInput');
+  const code = input.value.trim();
+  if (!code) { alert('请输入用户ID'); return; }
+  currentUserCode = code;
+  localStorage.setItem('userCode', code);
+  document.getElementById('syncBtn').style.display = 'inline-block';
+  document.getElementById('syncStatusHeader').textContent = '用户ID：' + code;
+  input.style.display = 'none';
+  event.target.style.display = 'none';
+  syncFromBackend(); // 设置后立即同步
+}
+
+// 页面加载时恢复用户ID
+(function restoreUserCode() {
+  if (currentUserCode) {
+    const input = document.getElementById('userCodeInput');
+    input.value = currentUserCode;
+    input.style.display = 'none';
+    document.querySelector('#syncStatusHeader').nextElementSibling.style.display = 'none';
+    document.getElementById('syncBtn').style.display = 'inline-block';
+    document.getElementById('syncStatusHeader').textContent = '用户ID：' + currentUserCode;
+  }
+})();
+
+// =========== 从后端同步数据 ============
+async function syncFromBackend() {
+  if (!currentUserCode) { alert('请先设置用户ID'); return; }
+  if (isSyncing) return;
+  isSyncing = true;
+  const statusEl = document.getElementById('syncStatus');
+  statusEl.style.color = '#f39c12';
+  statusEl.textContent = '同步中...';
+  document.getElementById('syncBtn').textContent = '🔄 同步中';
+
+  try {
+    // 1. 同步血压记录
+    const bpRes = await fetch(`${API_BASE}/blood-pressure?user_code=${encodeURIComponent(currentUserCode)}`);
+    const bpData = await bpRes.json();
+    if (bpData.success && bpData.data.length > 0) {
+      // 合并后端数据（以后端为准，按时间去重）
+      const backendRecords = bpData.data.map(r => ({
+        id: 'sync_' + r.id,
+        sys: r.systolic,
+        dia: r.diastolic,
+        pulse: r.pulse,
+        time: r.measure_time ? r.measure_time.slice(0, 16) : new Date().toISOString().slice(0, 16),
+        status: r.status || '安静休息5分钟后',
+        note: r.note || '',
+        synced: true
+      }));
+      // 简单合并：如果本地没有数据，直接用后端；否则提示用户选择
+      if (bpRecords.length === 0) {
+        bpRecords = backendRecords;
+      } else {
+        // 合并：以后端新
+        const localTimes = new Set(bpRecords.map(r => r.time));
+        backendRecords.forEach(r => {
+          if (!localTimes.has(r.time)) bpRecords.push(r);
+        });
+        bpRecords.sort((a, b) => new Date(a.time) - new Date(b.time));
+      }
+      localStorage.setItem('bpRecords', JSON.stringify(bpRecords));
+    }
+
+    // 2. 同步用药记录
+    const medRes = await fetch(`${API_BASE}/medications?user_code=${encodeURIComponent(currentUserCode)}`);
+    const medData = await medRes.json();
+    if (medData.success && medData.data.length > 0) {
+      if (medications.length === 0) {
+        medications = medData.data.map(m => ({
+          id: 'sync_' + m.id,
+          name: m.name,
+          dosage: m.dosage || '',
+          frequency: m.frequency || '',
+          isActive: m.is_active === 1,
+          synced: true
+        }));
+      }
+      localStorage.setItem('medications', JSON.stringify(medications));
+    }
+
+    statusEl.style.color = '#27ae60';
+    statusEl.textContent = '同步成功 ✓';
+    setTimeout(() => { statusEl.textContent = ''; }, 3000);
+    document.getElementById('syncBtn').textContent = '🔄 同步';
+
+    // 重新加载页面数据
+    loadLastRecord();
+    loadStats();
+    loadHistory();
+    loadMedications();
+    checkAlert();
+
+  } catch (e) {
+    statusEl.style.color = '#e74c3c';
+    statusEl.textContent = '同步失败：' + e.message;
+    document.getElementById('syncBtn').textContent = '🔄 同步';
+  } finally {
+    isSyncing = false;
+  }
+}
+
+// =========== 保存记录时同步到后端 ============
+async function saveRecordToBackend(record) {
+  if (!currentUserCode) return;
+  try {
+    await fetch(`${API_BASE}/blood-pressure`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        user_code: currentUserCode,
+        systolic: record.sys,
+        diastolic: record.dia,
+        pulse: record.pulse,
+        measure_time: record.time,
+        status: record.status,
+        note: record.note
+      })
+    });
+    // 标记本地记录为已同步
+    record.synced = true;
+    localStorage.setItem('bpRecords', JSON.stringify(bpRecords));
+  } catch (e) {
+    console.warn('后端同步失败，将仅保存在本地:', e.message);
+  }
+}
+
+// =========== 数据初始化 ============
+let bpRecords = JSON.parse(localStorage.getItem('bpRecords') || '[]');
+let medications = JSON.parse(localStorage.getItem('medications') || '[]');
+let bpChartInstance = null;
+let pulseChartInstance = null;
+
+// ============ 页面加载 ============
+window.onload = function() {
+  // 设置默认时间为当前时间
+  const now = new Date();
+  const tzOffset = now.getTimezoneOffset() * 60000;
+  const localISO = new Date(now - tzOffset).toISOString().slice(0, 16);
+  document.getElementById('timeInput').value = localISO;
+  
+  // 加载数据
+  loadLastRecord();
+  loadStats();
+  loadHistory();
+  loadMedications();
+  checkAlert();
+};
+
+// ============ 血压分级判断 ============
+function getBPLevel(sys, dia) {
+  if (sys >= 180 || dia >= 110) return { level: '高血压3级（急症）', class: 'level-hypertensive', alert: true };
+  if (sys >= 160 || dia >= 100) return { level: '高血压2级', class: 'level-hypertension2', alert: false };
+  if (sys >= 140 || dia >= 90) return { level: '高血压1级', class: 'level-hypertension1', alert: false };
+  if (sys >= 120 || dia >= 80) return { level: '正常高值', class: 'level-elevated', alert: false };
+  return { level: '正常血压', class: 'level-normal', alert: false };
+}
+
+// ============ 加载最近记录 ============
+function loadLastRecord() {
+  if (bpRecords.length === 0) return;
+  
+  const last = bpRecords[bpRecords.length - 1];
+  document.getElementById('lastSys').textContent = last.sys;
+  document.getElementById('lastDia').textContent = last.dia;
+  
+  const bpLevel = getBPLevel(last.sys, last.dia);
+  const levelEl = document.getElementById('bpLevel');
+  levelEl.textContent = bpLevel.level;
+  levelEl.className = 'bp-level ' + bpLevel.class;
+  
+  document.getElementById('lastTime').textContent = formatTime(last.time);
+}
+
+// ============ 加载统计数据 ============
+function loadStats() {
+  if (bpRecords.length === 0) return;
+  
+  const recent = bpRecords.slice(-30); // 最近30条
+  const avgSys = Math.round(recent.reduce((sum, r) => sum + r.sys, 0) / recent.length);
+  const avgDia = Math.round(recent.reduce((sum, r) => sum + r.dia, 0) / recent.length);
+  const达标Count = recent.filter(r => r.sys < 140 && r.dia < 90).length;
+  const达标率 = Math.round((达标Count / recent.length) * 100);
+  
+  document.getElementById('avgSys').textContent = avgSys;
+  document.getElementById('avgDia').textContent = avgDia;
+  document.getElementById('totalCount').textContent = bpRecords.length;
+  document.getElementById('达标率').textContent =达标率;
+}
+
+// ============ 加载历史记录 ============
+function loadHistory() {
+  const listEl = document.getElementById('historyList');
+  
+  if (bpRecords.length === 0) {
+    listEl.innerHTML = '<div class="empty-state"><div class="empty-icon">📝</div><div class="empty-text">暂无记录，点击上方"记录血压"开始</div></div>';
+    return;
+  }
+  
+  const recent = bpRecords.slice(-10).reverse(); // 最近10条，倒序
+  listEl.innerHTML = recent.map(record => {
+    const bpLevel = getBPLevel(record.sys, record.dia);
+    return `
+      <div class="history-item" onclick="deleteRecord('${record.id}')">
+        <div>
+          <div class="bp-values">
+            <span class="sys">${record.sys}</span> / <span class="dia">${record.dia}</span>
+            ${record.pulse ? ' <span style="font-size:14px;color:#999;">(${record.pulse}次/分)</span>' : ''}
+          </div>
+          <div class="time">${formatTime(record.time)}</div>
+        </div>
+        <div class="level-tag ${bpLevel.class}">${bpLevel.level.split('（')[0]}</div>
+      </div>
+    `;
+  }).join('');
+}
+
+// ============ 保存记录 ============
+function saveRecord(event) {
+  event.preventDefault();
+  
+  const sys = parseInt(document.getElementById('sysInput').value);
+  const dia = parseInt(document.getElementById('diaInput').value);
+  const pulse = document.getElementById('pulseInput').value ? parseInt(document.getElementById('pulseInput').value) : null;
+  const time = document.getElementById('timeInput').value;
+  const status = document.getElementById('statusInput').value;
+  const note = document.getElementById('noteInput').value;
+  
+  // 验证
+  if (sys < 60 || sys > 250) {
+    alert('收缩压范围异常，请检查输入');
+    return;
+  }
+  if (dia < 40 || dia > 150) {
+    alert('舒张压范围异常，请检查输入');
+    return;
+  }
+  
+  const record = {
+    id: Date.now().toString(),
+    sys,
+    dia,
+    pulse,
+    time,
+    status,
+    note,
+    createdAt: new Date().toISOString()
+  };
+  
+  bpRecords.push(record);
+  localStorage.setItem('bpRecords', JSON.stringify(bpRecords));
+  
+  // 同时保存到后端
+  saveRecordToBackend(record);
+  
+  // 重置表单
+  document.getElementById('bpForm').reset();
+  const now = new Date();
+  const tzOffset = now.getTimezoneOffset() * 60000;
+  const localISO = new Date(now - tzOffset).toISOString().slice(0, 16);
+  document.getElementById('timeInput').value = localISO;
+  
+  // 隐藏表单
+  hideRecordForm();
+  
+  // 重新加载
+  loadLastRecord();
+  loadStats();
+  loadHistory();
+  checkAlert();
+  
+  alert('✅ 记录保存成功！');
+}
+
+// ============ 删除记录 ============
+function deleteRecord(id) {
+  if (!confirm('确定删除这条记录吗？')) return;
+  
+  bpRecords = bpRecords.filter(r => r.id !== id);
+  localStorage.setItem('bpRecords', JSON.stringify(bpRecords));
+  
+  loadLastRecord();
+  loadStats();
+  loadHistory();
+  checkAlert();
+}
+
+// ============ 预警检查 ============
+function checkAlert() {
+  const alertBox = document.getElementById('alertBox');
+  
+  if (bpRecords.length === 0) {
+    alertBox.classList.remove('active');
+    return;
+  }
+  
+  const last = bpRecords[bpRecords.length - 1];
+  const bpLevel = getBPLevel(last.sys, last.dia);
+  
+  if (bpLevel.alert) {
+    alertBox.classList.add('active');
+    document.getElementById('alertDesc').textContent = `您的血压为 ${last.sys}/${last.dia} mmHg，已达到${bpLevel.level}。如伴有头痛、胸闷、视物模糊等症状，请立即就医或拨打120！`;
+    return;
+  }
+  
+  // 检查最近3次是否都偏高
+  if (bpRecords.length >= 3) {
+    const recent3 = bpRecords.slice(-3);
+    const allHigh = recent3.every(r => r.sys >= 140 || r.dia >= 90);
+    if (allHigh) {
+      alertBox.classList.add('active');
+      document.getElementById('alertDesc').textContent = '最近3次测量血压均偏高，建议尽快就医调整用药方案。';
+      return;
+    }
+  }
+  
+  alertBox.classList.remove('active');
+}
+
+// ============ 显示/隐藏表单 ============
+function showRecordForm() {
+  document.getElementById('recordForm').classList.add('active');
+}
+
+function hideRecordForm() {
+  document.getElementById('recordForm').classList.remove('active');
+}
+
+// ============ 显示趋势图 ============
+function showChart() {
+  const chartSection = document.getElementById('chartSection');
+  chartSection.style.display = 'block';
+  
+  if (bpRecords.length === 0) {
+    alert('暂无数据，请先记录血压');
+    return;
+  }
+  
+  // 取最近20条记录
+  const recent = bpRecords.slice(-20);
+  const labels = recent.map(r => r.time.split('T')[0].slice(5) + ' ' + r.time.split('T')[1].slice(0, 5));
+  const sysData = recent.map(r => r.sys);
+  const diaData = recent.map(r => r.dia);
+  const pulseData = recent.map(r => r.pulse);
+  
+  // 血压趋势图
+  if (bpChartInstance) bpChartInstance.destroy();
+  const bpCtx = document.getElementById('bpChart').getContext('2d');
+  bpChartInstance = new Chart(bpCtx, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        {
+          label: '收缩压',
+          data: sysData,
+          borderColor: '#e74c3c',
+          backgroundColor: 'rgba(231, 76, 60, 0.1)',
+          tension: 0.4,
+          fill: true
+        },
+        {
+          label: '舒张压',
+          data: diaData,
+          borderColor: '#3498db',
+          backgroundColor: 'rgba(52, 152, 219, 0.1)',
+          tension: 0.4,
+          fill: true
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        title: { display: true, text: '血压趋势', font: { size: 16 } }
+      },
+      scales: {
+        y: { min: 60, max: 200, title: { display: true, text: 'mmHg' } }
+      }
+    }
+  });
+  
+  // 脉搏趋势图
+  if (pulseData.filter(p => p).length > 0) {
+    if (pulseChartInstance) pulseChartInstance.destroy();
+    const pulseCtx = document.getElementById('pulseChart').getContext('2d');
+    pulseChartInstance = new Chart(pulseCtx, {
+      type: 'line',
+      data: {
+        labels,
+        datasets: [{
+          label: '脉搏',
+          data: pulseData,
+          borderColor: '#2ecc71',
+          backgroundColor: 'rgba(46, 204, 113, 0.1)',
+          tension: 0.4,
+          fill: true
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          title: { display: true, text: '脉搏趋势', font: { size: 16 } }
+        },
+        scales: {
+          y: { min: 40, max: 150, title: { display: true, text: '次/分' } }
+        }
+      }
+    });
+  }
+  
+  // 滚动到图表
+  chartSection.scrollIntoView({ behavior: 'smooth' });
+}
+
+// ============ 显示用药记录 ============
+function showMedication() {
+  document.getElementById('medSection').style.display = 'block';
+  loadMedications();
+  // 切换到用药标签
+  switchTab('medication');
+}
+
+// ============ 加载用药记录 ============
+function loadMedications() {
+  const listEl = document.getElementById('medList');
+  
+  if (medications.length === 0) {
+    listEl.innerHTML = '<div class="empty-state"><div class="empty-icon">💊</div><div class="empty-text">暂无用药记录，点击"+ 添加"开始</div></div>';
+    return;
+  }
+  
+  listEl.innerHTML = medications.map(med => `
+    <div class="med-item">
+      <div class="med-info">
+        <div class="med-name">${med.name}</div>
+        <div class="med-detail">${med.dosage} | ${med.frequency} | ${med.remark}</div>
+      </div>
+      <div class="med-status ${med.active ? 'med-active' : 'med-inactive'}" onclick="toggleMedStatus('${med.id}')">
+        ${med.active ? '在服' : '停用'}
+      </div>
+    </div>
+  `).join('');
+}
+
+// ============ 添加用药 ============
+function showAddMed() {
+  const name = prompt('药品名称（如：苯磺酸氨氯地平片）：');
+  if (!name) return;
+  
+  const dosage = prompt('剂量（如：5mg）：') || '';
+  const frequency = prompt('用法（如：每日一次，每次一片）：') || '';
+  const remark = prompt('备注（如：早晨空腹服用）：') || '';
+  
+  const med = {
+    id: Date.now().toString(),
+    name,
+    dosage,
+    frequency,
+    remark,
+    active: true,
+    createdAt: new Date().toISOString()
+  };
+  
+  medications.push(med);
+  localStorage.setItem('medications', JSON.stringify(medications));
+  loadMedications();
+}
+
+// ============ 切换用药状态 ============
+function toggleMedStatus(id) {
+  const med = medications.find(m => m.id === id);
+  if (!med) return;
+  
+  med.active = !med.active;
+  localStorage.setItem('medications', JSON.stringify(medications));
+  loadMedications();
+}
+
+// ============ 显示血压分级 ============
+function showBPLevels() {
+  const section = document.getElementById('bpLevelsSection');
+  section.style.display = section.style.display === 'none' ? 'block' : 'none';
+  if (section.style.display === 'block') {
+    section.scrollIntoView({ behavior: 'smooth' });
+  }
+}
+
+// ============ 切换标签 ============
+function switchTab(tab) {
+  // 隐藏所有section
+  document.getElementById('chartSection').style.display = 'none';
+  document.getElementById('medSection').style.display = 'none';
+  document.getElementById('bpLevelsSection').style.display = 'none';
+  
+  // 更新导航状态
+  document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+  
+  switch(tab) {
+    case 'home':
+      document.querySelectorAll('.nav-item')[0].classList.add('active');
+      break;
+    case 'history':
+      document.querySelectorAll('.nav-item')[1].classList.add('active');
+      loadHistory();
+      document.getElementById('historySection').scrollIntoView({ behavior: 'smooth' });
+      break;
+    case 'chart':
+      document.querySelectorAll('.nav-item')[2].classList.add('active');
+      showChart();
+      break;
+    case 'medication':
+      document.querySelectorAll('.nav-item')[3].classList.add('active');
+      document.getElementById('medSection').style.display = 'block';
+      loadMedications();
+      document.getElementById('medSection').scrollIntoView({ behavior: 'smooth' });
+      break;
+  }
+}
+
+// ============ 切换历史记录显示 ============
+function toggleHistory() {
+  // 这里可以扩展到显示全部历史记录
+  alert('历史记录功能：可导出CSV、查看统计报告等，v2版本实现');
+}
+
+// ============ 格式化时间 ============
+function formatTime(timeStr) {
+  const d = new Date(timeStr);
+  const month = (d.getMonth() + 1).toString().padStart(2, '0');
+  const day = d.getDate().toString().padStart(2, '0');
+  const hour = d.getHours().toString().padStart(2, '0');
+  const minute = d.getMinutes().toString().padStart(2, '0');
+  return `${month}-${day} ${hour}:${minute}`;
+}
+
+// ============ 数据导出 ============
+function exportData() {
+  if (bpRecords.length === 0) {
+    alert('暂无数据可导出');
+    return;
+  }
+  
+  const csv = [
+    ['测量时间', '收缩压(mmHg)', '舒张压(mmHg)', '脉搏(次/分)', '测量状态', '备注'],
+    ...bpRecords.map(r => [r.time, r.sys, r.dia, r.pulse || '', r.status, r.note || ''])
+  ].map(row => row.join(',')).join('\n');
+  
+  const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `血压记录_${new Date().toISOString().slice(0, 10)}.csv`;
+  link.click();
+  URL.revokeObjectURL(url);
+}
+</script>
+
+<!-- =========== V2后端同步模块 =========== -->
+<script>
+(function(){
+  // 后端地址（部署后替换）
+  const API = location.hostname==='localhost'||location.hostname==='127.0.0.1'
+    ? '<INTERNAL_URL_REMOVED> : 'https://你的服务器地址/api';
+
+  let userCode = localStorage.getItem('_sync_uc')||'';
+
+  // 注入同步栏
+  function injectBar(){
+    const h = document.querySelector('.header p');
+    if(!h||document.getElementById('_syncBar')) return;
+    const bar = document.createElement('div');
+    bar.id='_syncBar'; bar.style.cssText='margin-top:8px;font-size:13px;color:rgba(255,255,255,0.9);display:flex;align-items:center;gap:6px;flex-wrap:wrap;';
+    bar.innerHTML=`
+      <span>用户ID：</span>
+      <input id="_ucInput" value="${userCode}" placeholder="设置ID" style="padding:4px 8px;border:1px solid rgba(255,255,255,0.5);border-radius:6px;background:rgba(255,255,255,0.15);color:white;font-size:13px;width:100px;outline:none;">
+      <button id="_ucBtn" style="padding:4px 10px;border:none;border-radius:6px;background:rgba(255,255,255,0.9);color:#c0392b;font-size:12px;cursor:pointer;">${userCode?'已绑定 ✓':'绑定'}</button>
+      <button id="_syncBtn" style="padding:4px 10px;border:none;border-radius:6px;background:#27ae60;color:white;font-size:12px;cursor:pointer;display:${userCode?'inline-block':'none'};">🔄 同步</button>
+      <span id="_syncMsg" style="font-size:12px;"></span>
+    `;
+    h.insertAdjacentElement('afterend', bar);
+
+    document.getElementById('_ucBtn').onclick=()=>{
+      const c = document.getElementById('_ucInput').value.trim();
+      if(!c) return alert('请输入用户ID');
+      userCode=c; localStorage.setItem('_sync_uc',c);
+      document.getElementById('_ucBtn').textContent='已绑定 ✓';
+      document.getElementById('_syncBtn').style.display='inline-block';
+      doSync();
+    };
+    document.getElementById('_syncBtn').onclick=doSync;
+  }
+
+  // 主同步
+  async function doSync(){
+    if(!userCode) return alert('请先设置用户ID');
+    const msg = document.getElementById('_syncMsg');
+    msg.style.color='#f39c12'; msg.textContent='同步中...';
+    document.getElementById('_syncBtn').textContent='🔄 同步中';
+
+    try {
+      // 1. 从后端拉取血压记录
+      const res = await fetch(`${API}/blood-pressure?user_code=${encodeURIComponent(userCode)}`);
+      const j = await res.json();
+      if(j.success && j.data.length>0){
+        const maps = j.data.map(r=>({
+          id:'s'+r.id, sys:r.systolic, dia:r.diastolic, pulse:r.pulse,
+          time:(r.measure_time||'').slice(0,16), status:r.status||'', note:r.note||''
+        }));
+        // 合并（以后端时间为准去重）
+        const local = JSON.parse(localStorage.getItem('bpRecords')||'[]');
+        const have = new Set(local.map(r=>r.time));
+        let newCnt=0;
+        maps.forEach(r=>{ if(!have.has(r.time)){ local.push(r); newCnt++; } });
+        if(newCnt>0||local.length===0) localStorage.setItem('bpRecords', JSON.stringify(local));
+        if(typeof loadLastRecord==='function'){ loadLastRecord(); loadStats(); loadHistory(); checkAlert(); }
+      }
+
+      // 2. 上传本地未同步记录
+      const locals = JSON.parse(localStorage.getItem('bpRecords')||'[]');
+      for(const r of locals){
+        if(r.id&&!r.id.toString().startsWith('s')){
+          try{
+            await fetch(`${API}/blood-pressure`,{
+              method:'POST', headers:{'Content-Type':'application/json'},
+              body:JSON.stringify({user_code:userCode, systolic:r.sys, diastolic:r.dia, pulse:r.pulse, measure_time:r.time, status:r.status, note:r.note})
+            });
+          }catch(e){}
+        }
+      }
+
+      msg.style.color='#2ecc71'; msg.textContent='同步成功 ✓';
+      setTimeout(()=>msg.textContent='',3000);
+      document.getElementById('_syncBtn').textContent='🔄 同步';
+    } catch(e){
+      msg.style.color='#e74c3c'; msg.textContent='同步失败';
+      document.getElementById('_syncBtn').textContent='🔄 同步';
+    }
+  }
+
+  // 保存记录时同步到后端
+  const _orig = window.saveRecord;
+  window.saveRecord = async function(evt){
+    if(_orig) _orig.call(this, evt);
+    if(!userCode) return;
+    const f = document.getElementById('bpForm');
+    if(!f) return;
+    const fd = new FormData(f);
+    try{
+      await fetch(`${API}/blood-pressure`,{
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({
+          user_code:userCode,
+          systolic:parseInt(fd.get? fd.get('sysInput') : document.getElementById('sysInput').value),
+          diastolic:parseInt(fd.get? fd.get('diaInput') : document.getElementById('diaInput').value),
+          pulse:document.getElementById('pulseInput').value?parseInt(document.getElementById('pulseInput').value):null,
+          measure_time:document.getElementById('timeInput').value,
+          status:document.getElementById('statusInput').value,
+          note:document.getElementById('noteInput').value
+        })
+      });
+    }catch(e){}
+  };
+
+  // 页面加载后初始化
+  if(document.readyState==='loading'){
+    document.addEventListener('DOMContentLoaded', ()=>{ injectBar(); if(userCode) setTimeout(doSync,500); });
+  } else { injectBar(); if(userCode) setTimeout(doSync,500); }
+})();
+</script>
+
+
+</body>
+</html>

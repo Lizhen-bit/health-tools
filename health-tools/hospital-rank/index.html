@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+<title>三甲医院专科排行 - 人体维修指南</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+body { font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif; background:#f5f5f5; color:#1a1a1a; line-height:1.6; padding-bottom:30px; }
+
+/* 顶部 */
+.header { background:#fff; padding:16px 16px 12px; border-bottom:1px solid #e8e8e8; position:sticky; top:0; z-index:100; }
+.header h1 { font-size:18px; font-weight:700; color:#1a1a1a; }
+.header p { font-size:12px; color:#999; margin-top:4px; }
+
+/* 城市选择 */
+.city-selector { background:#fff; margin:12px 12px 0; border-radius:10px; padding:14px 16px; border:1px solid #e8e8e8; }
+.city-selector label { font-size:13px; color:#666; display:block; margin-bottom:8px; }
+.select-row { display:flex; gap:8px; }
+.select-row select { flex:1; height:40px; border:1px solid #ddd; border-radius:8px; font-size:14px; color:#1a1a1a; background:#fff; padding:0 8px; appearance:none; -webkit-appearance:none; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23999' stroke-width='1.5' fill='none'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 10px center; padding-right:28px; }
+
+/* 专科筛选 */
+.filter-bar { background:#fff; margin:8px 12px 0; border-radius:10px; padding:12px 16px; border:1px solid #e8e8e8; }
+.filter-bar label { font-size:13px; color:#666; display:block; margin-bottom:8px; }
+.filter-tags { display:flex; flex-wrap:wrap; gap:8px; }
+.filter-tag { font-size:12px; padding:5px 12px; border-radius:20px; border:1px solid #ddd; color:#666; background:#fff; cursor:pointer; transition:all 0.2s; }
+.filter-tag:active { transform:scale(0.96); }
+.filter-tag.active { background:#1a1a1a; color:#fff; border-color:#1a1a1a; }
+
+/* 结果统计 */
+.result-info { padding:10px 16px 4px; font-size:12px; color:#999; }
+
+/* 医院卡片 */
+.hospital-card { background:#fff; margin:8px 12px 0; border-radius:10px; padding:16px; border:1px solid #e8e8e8; }
+.hospital-card .top-row { display:flex; align-items:flex-start; justify-content:space-between; gap:8px; }
+.hospital-card .name { font-size:16px; font-weight:600; color:#1a1a1a; flex:1; line-height:1.4; }
+.hospital-card .rank-badge { flex-shrink:0; font-size:11px; padding:2px 8px; border-radius:4px; font-weight:600; white-space:nowrap; margin-top:2px; }
+.rank-A++++ { background:#1a1a1a; color:#ffd700; }
+.rank-A+++  { background:#333; color:#c0c0c0; }
+.rank-A++   { background:#666; color:#fff; }
+.rank-A+    { background:#e8e8e8; color:#666; }
+.hospital-card .meta { font-size:12px; color:#999; margin-top:6px; display:flex; gap:8px; flex-wrap:wrap; }
+.hospital-card .meta span { background:#f5f5f5; padding:2px 8px; border-radius:4px; }
+.hospital-card .specialties { margin-top:10px; display:flex; flex-wrap:wrap; gap:6px; }
+.hospital-card .sp-tag { font-size:11px; padding:3px 10px; border-radius:4px; background:#f0f0f0; color:#333; border:1px solid #e8e8e8; }
+.hospital-card .fd-rank { font-size:11px; color:#999; margin-top:8px; }
+
+/* 空状态 */
+.empty { text-align:center; padding:48px 16px; color:#ccc; font-size:14px; }
+
+/* ICP */
+.icp { text-align:center; padding:24px 16px; font-size:12px; color:#999; line-height:1.8; }
+.icp a { color:#999; text-decoration:none; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>🏥 三甲医院专科排行</h1>
+  <p>按城市查看三甲医院强势专科，看病选对科室和医院</p>
+</div>
+
+<div class="city-selector">
+  <label>选择省份 / 城市</label>
+  <div class="select-row">
+    <select id="provinceSel" onchange="onProvinceChange()">
+      <option value="">请选择省份</option>
+    </select>
+    <select id="citySel" onchange="onCityChange()">
+      <option value="">请先选择省份</option>
+    </select>
+  </div>
+</div>
+
+<div class="filter-bar" id="filterBar" style="display:none;">
+  <label>按专科筛选</label>
+  <div class="filter-tags" id="filterTags"></div>
+</div>
+
+<div class="result-info" id="resultInfo"></div>
+<div id="hospitalList"></div>
+
+<div class="icp">
+  <a href="https://beian.miit.gov.cn/" target="_blank"></a>
+</div>
+
+<script src="data.js"></script>
+<script>
+const provinceSel = document.getElementById('provinceSel');
+const citySel = document.getElementById('citySel');
+const filterBar = document.getElementById('filterBar');
+const filterTags = document.getElementById('filterTags');
+const resultInfo = document.getElementById('resultInfo');
+const hospitalList = document.getElementById('hospitalList');
+
+let currentCity = '';
+let currentFilter = '';
+
+// 初始化省份
+function initProvinces() {
+  const provinces = [...new Set(Object.keys(HOSPITAL_DATA).map(c => CITY_TO_PROVINCE[c] || c))];
+  // 手动维护顺序
+  const order = ['北京','上海','广东','四川','湖北','江苏','浙江','重庆','陕西','天津','湖南','辽宁','黑龙江','山东','河南','福建','安徽','云南','贵州','甘肃','新疆','内蒙古','广西','海南','山西','河北','江西','吉林','西藏','青海','宁夏'];
+  const sorted = order.filter(p => provinces.includes(p));
+  sorted.forEach(p => {
+    const opt = document.createElement('option');
+    opt.value = p;
+    opt.textContent = p;
+    provinceSel.appendChild(opt);
+  });
+}
+
+function getCitiesByProvince(prov) {
+  return Object.keys(HOSPITAL_DATA).filter(c => (CITY_TO_PROVINCE[c]||c) === prov);
+}
+
+function onProvinceChange() {
+  const prov = provinceSel.value;
+  citySel.innerHTML = '<option value="">请选择城市</option>';
+  if (!prov) { citySel.disabled = true; return; }
+  const cities = getCitiesByProvince(prov);
+  cities.forEach(c => {
+    const opt = document.createElement('option');
+    opt.value = c;
+    opt.textContent = c;
+    citySel.appendChild(opt);
+  });
+  citySel.disabled = false;
+}
+
+function onCityChange() {
+  currentCity = citySel.value;
+  currentFilter = '';
+  if (!currentCity) { filterBar.style.display='none'; hospitalList.innerHTML=''; resultInfo.textContent=''; return; }
+  renderFilters();
+  renderHospitals();
+}
+
+function renderFilters() {
+  const hospitals = HOSPITAL_DATA[currentCity] || [];
+  const specs = new Set();
+  hospitals.forEach(h => h.specialties.forEach(s => specs.add(s)));
+  const sorted = [...specs].sort((a,b) => ALL_SPECIALTIES.indexOf(a) - ALL_SPECIALTIES.indexOf(b));
+  
+  filterBar.style.display = 'block';
+  filterTags.innerHTML = '';
+  
+  const allTag = document.createElement('span');
+  allTag.className = 'filter-tag' + (!currentFilter ? ' active' : '');
+  allTag.textContent = '全部';
+  allTag.onclick = () => { currentFilter=''; renderFilters(); renderHospitals(); };
+  filterTags.appendChild(allTag);
+  
+  sorted.forEach(s => {
+    const tag = document.createElement('span');
+    tag.className = 'filter-tag' + (currentFilter===s ? ' active' : '');
+    tag.textContent = s;
+    tag.onclick = () => { currentFilter=s; renderFilters(); renderHospitals(); };
+    filterTags.appendChild(tag);
+  });
+}
+
+function renderHospitals() {
+  const hospitals = HOSPITAL_DATA[currentCity] || [];
+  const filtered = currentFilter
+    ? hospitals.filter(h => h.specialties.includes(currentFilter))
+    : hospitals;
+  
+  resultInfo.textContent = currentCity + ' 共 ' + hospitals.length + ' 家三甲医院' + (currentFilter ? '，筛选到 ' + filtered.length + ' 家' : '');
+  
+  if (filtered.length === 0) {
+    hospitalList.innerHTML = '<div class="empty">暂无符合条件的医院</div>';
+    return;
+  }
+  
+  hospitalList.innerHTML = '';
+  filtered.forEach(h => {
+    const card = document.createElement('div');
+    card.className = 'hospital-card';
+    const rankCls = 'rank-' + h.rank.replace(/+/g, function(m) { return m; });
+    card.innerHTML = `
+      <div class="top-row">
+        <div class="name">${h.name}</div>
+        ${h.rank ? '<span class="rank-badge ' + rankCls + '">' + h.rank + '</span>' : ''}
+      </div>
+      <div class="meta">
+        <span>${h.level}</span>
+        <span>${h.type}</span>
+        ${h.fudan_rank ? '<span>复旦榜 ' + h.fudan_rank + '</span>' : ''}
+      </div>
+      <div class="specialties">
+        ${h.specialties.map(s => '<span class="sp-tag">' + s + '</span>').join('')}
+      </div>
+      ${h.fudan_rank ? '<div class="fd-rank">📊 复旦中国医院排行榜 · ' + h.fudan_rank + '</div>' : ''}
+    `;
+    hospitalList.appendChild(card);
+  });
+}
+
+initProvinces();
+</script>
+</body>
+</html>

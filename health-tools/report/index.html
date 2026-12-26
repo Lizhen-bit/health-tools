@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>检查报告解读 · 人体维修指南</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{font-family:-apple-system,'PingFang SC','Helvetica Neue',sans-serif;background:#f5f7fa;color:#1a1a2e;min-height:100vh;font-size:15px}
+
+.header{background:#0a4a4a;padding:24px 20px 20px;text-align:center}
+.header-brand{font-size:13px;color:rgba(255,255,255,.7);margin-bottom:6px}
+.header-title{font-size:22px;font-weight:700;color:#fff;margin-bottom:4px;letter-spacing:1px}
+.header-sub{font-size:13px;color:rgba(255,255,255,.65)}
+
+.search-wrap{padding:14px 16px 0;position:relative}
+.search-box{width:100%;padding:11px 14px 11px 40px;border-radius:22px;border:none;background:#fff;font-size:14px;color:#333;box-shadow:0 2px 10px rgba(0,0,0,.08);outline:none;-webkit-appearance:none}
+.search-box::placeholder{color:#bbb}
+.search-icon{position:absolute;left:28px;top:50%;transform:translateY(-50%);font-size:16px;pointer-events:none}
+
+.search-results{display:none;margin:8px 16px 0;background:#fff;border-radius:14px;box-shadow:0 4px 18px rgba(0,0,0,.1);overflow:hidden;max-height:320px;overflow-y:auto}
+.sri{padding:11px 14px;border-bottom:1px solid #f2f3f7;cursor:pointer}
+.sri:last-child{border-bottom:none}
+.sri:active{background:#f4f6fb}
+.sri-name{font-size:14px;font-weight:600;color:#1a1a2e}
+.sri-info{font-size:12px;color:#999;margin-top:2px}
+.no-result{padding:18px;text-align:center;color:#bbb;font-size:13px}
+
+.note-bar{margin:12px 16px 0;background:#e3ecfd;border-radius:10px;padding:10px 14px;font-size:12px;color:#0a4a4a;line-height:1.7}
+
+.grid-label{margin:16px 16px 10px;font-size:14px;font-weight:600;color:#555}
+.icon-grid{display:flex;flex-wrap:wrap;gap:10px;padding:0 16px}
+.icon-card{background:#fff;border-radius:14px;padding:12px 4px;text-align:center;box-shadow:0 1px 6px rgba(0,0,0,.06);cursor:pointer;border:2px solid transparent;transition:all .15s;flex:0 0 calc(25% - 7.5px);min-width:72px}
+.icon-card:active{transform:scale(.96)}
+.icon-card.active{border-color:#0a4a4a;box-shadow:0 2px 10px rgba(10,74,74,.15)}
+.icon-emoji{font-size:26px;line-height:1;margin-bottom:6px}
+.icon-name{font-size:12px;color:#444;font-weight:500}
+.icon-card.active .icon-name{color:#0a4a4a;font-weight:700}
+
+.cat-content{display:none;padding:16px 16px 0}
+.cat-content.active{display:block}
+
+.sec-header{display:flex;align-items:center;margin-bottom:12px;margin-top:4px}
+.sec-bar{width:4px;height:18px;background:#0a4a4a;border-radius:2px;margin-right:8px}
+.sec-title{font-size:16px;font-weight:700;color:#1a1a2e}
+.sec-emoji{font-size:18px;margin-right:6px}
+
+.note-box-sm{margin-bottom:10px;background:#fff8e6;border-radius:8px;padding:8px 10px;font-size:12px;color:#8c6d1f;line-height:1.6}
+.note-box-sm::before{content:"💡 "}
+
+.item-card{background:#fff;border-radius:12px;margin-bottom:8px;box-shadow:0 1px 6px rgba(0,0,0,.05);overflow:hidden;cursor:pointer}
+.item-card:active{box-shadow:0 2px 12px rgba(0,0,0,.1)}
+.item-header{display:flex;align-items:center;padding:12px 14px;gap:10px}
+.item-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;background:#0a4a4a}
+.item-main{flex:1}
+.item-name{font-size:14px;font-weight:600;color:#1a1a2e}
+.item-en{font-size:11px;color:#aaa;margin-top:1px}
+.item-arrow{flex-shrink:0;width:22px;height:22px;background:#f4f6fb;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;color:#999;transition:transform .25s}
+.item-body{max-height:0;overflow:hidden;transition:max-height .3s ease,padding .3s ease;background:#f9faff;border-top:1px solid #eef0f8}
+.item-card.expanded .item-body{max-height:400px}
+.item-card.expanded .item-arrow{transform:rotate(180deg);background:#0a4a4a;color:#fff}
+.item-body-inner{padding:12px 14px 12px 32px;font-size:13px;color:#555;line-height:1.7}
+.item-row{margin-bottom:8px}
+.item-label{font-size:11px;color:#999;margin-bottom:2px}
+.item-val{font-size:13px;font-weight:600;color:#1a1a2e;background:#f4f6fb;padding:3px 10px;border-radius:6px;display:inline-block;margin-bottom:4px}
+.item-desc{font-size:12px;color:#777;line-height:1.6}
+.item-desc b{color:#0a4a4a;font-weight:600}
+
+.disclaimer{margin:0 16px 14px;background:#f9f9f9;border-radius:10px;padding:12px 14px;font-size:12px;color:#999;line-height:1.7}
+.disclaimer strong{color:#e53935}
+.source{margin:0 16px 20px;background:#f9f9f9;border-radius:10px;padding:12px 14px;font-size:11px;color:#aaa;line-height:1.8}
+.source-title{font-size:12px;font-weight:600;color:#888;margin-bottom:4px}
+.footer{padding:14px 0 28px;text-align:center;font-size:12px;color:#ccc}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-brand">人体维修指南</div>
+  <div class="header-title">检查报告解读</div>
+  <div class="header-sub">选择检查项目 · 查看指标含义 · 看懂化验单</div>
+</div>
+
+<div class="search-wrap">
+  <span class="search-icon">🔍</span>
+  <input class="search-box" type="text" id="searchBox" placeholder="输入指标名称，如：白细胞、肌酐、转氨酶…" oninput="doSearch(this.value)">
+  <div class="search-results" id="searchResults"></div>
+</div>
+
+<div class="note-bar">
+  <strong>重要提示：</strong>以下参考值依据国家卫健委 WS/T 系列标准。实际参考范围可能因检测试剂、仪器型号、实验室方法不同而略有差异，请以您报告单上标注的参考范围为准。
+</div>
+
+<div class="grid-label">选择检查项目</div>
+<div class="icon-grid" id="iconGrid"></div>
+
+<!-- ===== 1. 血常规 ===== -->
+<div class="cat-content active" id="cat-blood">
+  <div class="sec-header"><div class="sec-bar"></div><span class="sec-emoji">🩸</span><div class="sec-title">血常规（CBC）</div></div>
+  <div class="note-box-sm">所有参考范围可能因检测仪器、试剂和实验室不同而略有差异，请以您报告单上标注的参考范围为准。</div>
+
+  <div class="item-card" data-id="wbc" onclick="toggleCard(this)">
+    <div class="item-header"><div class="item-dot"></div><div class="item-main"><div class="item-name">白细胞计数</div><div class="item-en">WBC</div></div><div class="item-arrow">▼</div></div>
+    <div class="item-body"><div class="item-body-inner">
+      <div class="item-row"><div class="item-label">参考范围</div><div class="item-val">成人: 3.5 — 9.5 ×10⁹/L</div></div>
+      <div class="item-row"><div class="item-label">偏高</div><div class="item-desc">常见于细菌感染、炎症、应激、白血病、组织坏死等。生理性升高：剧烈运动、妊娠后期。</div></div>
+      <div class="item-row"><div class="item-label">偏低</div><div class="item-desc">常见于病毒感染（如流感）、再生障碍性贫血、化疗后骨髓抑制、脾功能亢进、自身免疫病等。</div></div>
+    </div></div>
+  </div>
+
+  <div class="item-card" data-id="rbc" onclick="toggleCard(this)">
+    <div class="item-header"><div class="item-dot"></div><div class="item-main"><div class="item-name">红细胞计数</div><div class="item-en">RBC</div></div><div class="item-arrow">▼</div></div>
+    <div class="item-body"><div class="item-body-inner">
+      <div class="item-row"><div class="item-label">参考范围</div><div class="item-val">男性 4.3 — 5.8 ×10¹²/L｜女性 3.8 — 5.1 ×10¹²/L</div></div>
+      <div class="item-row"><div class="item-label">偏高</div><div class="item-desc">相对性增多（脱水、腹泻导致血液浓缩）；继发性增多（慢性缺氧、高原居住、肺心病）；真性红细胞增多症。</div></div>
+      <div class="item-row"><div class="item-label">偏低</div><div class="item-desc">各种贫血（缺铁性、巨幼细胞性、再生障碍性、溶血性等），慢性失血，骨髓造血功能障碍。</div></div>
+    </div></div>
+  </div>
+
+  <div class="item-card" data-id="hgb" onclick="toggleCard(this)">
+    <div class="item-header"><div class="item-dot"></div><div class="item-main"><div class="item-name">血红蛋白</div><div class="item-en">HGB</div></div><div class="item-arrow">▼</div></div>
+    <div class="item-body"><div class="item-body-inner">
+      <div class="item-row"><div class="item-label">参考范围</div><div class="item-val">男性 130 — 175 g/L｜女性 115 — 150 g/L</div></div>
+      <div class="item-row"><div class="item-label">偏高</div><div class="item-desc">血液浓缩（脱水、大面积烧伤）、慢性缺氧（肺心病、高原居住）、真性红细胞增多症。</div></div>
+      <div class="item-row"><div class="item-label">偏低</div><div class="item-desc">贫血的诊断金标准指标。数值越低贫血越重。常见于缺铁、慢性失血（月经量过多、消化道出血）、营养不良。</div></div>
+    </div></div>
+  </div>
+
+  <div class="item-card" data-id="hct" onclick="toggleCard(this)">
+    <div class="item-header"><div class="item-dot"></div><div class="item-main"><div class="item-name">红细胞比容</div><div class="item-en">HCT</div></div><div class="item-arrow">▼</div></div>
+    <div class="item-body"><div class="item-body-inner">
+      <div class="item-row"><div class="item-label">参考范围</div><div class="item-val">男性 0.40 — 0.50｜女性 0.35 — 0.45</div></div>
+      <div class="item-row"><div class="item-label">偏高</div><div class="item-desc">血液浓缩（脱水、休克），真性红细胞增多症。</div></div>
+      <div class="item-row"><div class="item-label">偏低</div><div class="item-desc">各类贫血。常与血红蛋白变化方向一致。</div></div>
+    </div></div>
+  </div>
+
+  <div class="item-card" data-id="plt" onclick="toggleCard(this)">
+    <div class="item-header"><div class="item-dot"></div><div class="item-main"><div class="item-name">血小板计数</div><div class="item-en">PLT</div></div><div class="item-arrow">▼</div></div>
+    <div class="item-body"><div class="item-body-inner">
+      <div class="item-row"><div class="item-label">参考范围</div><div class="item-val">成人: 125 — 350 ×10⁹/L</div></div>
+      <div class="item-row"><div class="item-label">偏高</div><div class="item-desc">急性感染、手术后、创伤、缺铁性贫血恢复期、原发性血小板增多症。</div></div>
+      <div class="item-row"><div class="item-label">偏低</div><div class="item-desc">血小板减少性紫癜（ITP）、再生障碍性贫血、化疗后骨髓抑制、脾功能亢进、DIC消耗期。血小板过低（<30）需警惕出血风险。</div></div>
+    </div></div>
+  </div>
+
+  <div class="item-card" data-id="neut" onclick="toggleCard(this)">
+    <div class="item-header"><div class="item-dot"></div><div class="item-main"><div class="item-name">中性粒细胞绝对值</div><div class="item-en">NEUT#</div></div><div class="item-arrow">▼</div></div>
+    <div class="item-body"><div class="item-body-inner">
+      <div class="item-row"><div class="item-label">参考范围</div><div class="item-val">1.8 — 6.3 ×10⁹/L</div></div>
+      <div class="item-row"><div class="item-label">偏高</div><div class="item-desc">急性细菌感染（最常见）、炎症、组织坏死、应激状态。</div></div>
+      <div class="item-row"><div class="item-label">偏低</div><div class="item-desc">病毒感染、再生障碍性贫血、化疗后骨髓抑制、自身免疫病、药物性粒细胞减少。</div></div>
+    </div></div>
+  </div>
+
+  <div class="item-card" data-id="lymph" onclick="toggleCard(this)">
+    <div class="item-header"><div class="item-dot"></div><div class="item-main"><div class="item-name">淋巴细胞绝对值</div><div class="item-en">LYMPH#</div></div><div class="item-arrow">▼</div></div>
+    <div class="item-body"><div class="item-body-inner">
+      <div class="item-row"><div class="item-label">参考范围</div><div class="item-val">1.1 — 3.2 ×10⁹/L</div></div>
+      <div class="item-row"><div class="item-label">偏高</div><div class="item-desc">病毒感染（流感、EB病毒、腮腺炎等）、淋巴细胞白血病、百日咳。</div></div>
+      <div class="item-row"><div class="item-label">偏低</div><div class="item-desc">免疫缺陷、应用糖皮质激素、化疗后、艾滋病晚期。</div></div>
+    </div></div>
+  </div>
+
+  <div class="item-card" data-id="mcv" onclick="toggleCard(this)">
+    <div class="item-header"><div class="item-dot"></div><div class="item-main"><div class="item-name">平均红细胞体积</div><div class="item-en">MCV</div></div><div class="item-arrow">▼</div></div>
+    <div class="item-body"><div class="item-body-inner">
+      <div class="item-row"><div class="item-label">参考范围</div><div class="item-val">82 — 100 fL</div></div>
+      <div class="item-row"><div class="item-label">偏高</div><div class="item-desc">（大细胞性）巨幼细胞贫血（叶酸或维生素B12缺乏）、酒精性肝病、MDS。</div></div>
+      <div class="item-row"><div class="item-label">偏低</div><div class="item-desc">（小细胞性）缺铁性贫血、地中海贫血、慢性病贫血。</div></div>
+    </div></div>
+  </div>
+
+  <div class="item-card" data-id="plt2" onclick="toggleCard(this)">
+    <div class="item-header"><div class="item-dot"></div><div class="item-main"><div class="item-name">血小板压积</div><div class="item-en">PCT</div></div><div class="item-arrow">▼</div></div>
+    <div class="item-body"><div class="item-body-inner">
+      <div class="item-row"><div class="item-label">参考范围</div><div class="item-val">0.11% — 0.28%</div></div>
+      <div class="item-row"><div class="item-label">偏高</div><div class="item-desc">血小板增多症、慢性粒细胞白血病早期。</div></div>
+      <div class="item-row"><div class="item-label">偏低</div><div class="item-desc">血小板减少相关疾病。需结合PLT具体数值综合判断。</div></div>
+    </div></div>
+  </div>
+
+  <div class="item-card" data-id="rdw" onclick="toggleCard(this)">
+    <div class="item-header"><div class="item-dot"></div><div class="item-main"><div class="item-name">红细胞分布宽度</div><div class="item-en">RDW</div></div><div class="item-arrow">▼</div></div>
+    <div class="item-body"><div class="item-body-inner">
+      <div class="item-row"><div class="item-label">参考范围</div><div class="item-val">11.5% — 14.5%</div></div>
+      <div class="item-row"><div class="item-label">偏高</div><div class="item-desc">提示红细胞大小不均，用于贫血鉴别：RDW正常+MCV↓=轻型地中海贫血；RDW↑+MCV↓=缺铁性贫血。</div></div>
+      <div class="item-row"><div class="item-label">偏低</div><div class="item-desc">临床意义有限。</div></div>
+    </div></div>
+  </div>
+</div>
+
+<!-- ===== 2. 肝功能 ===== -->
+<div class="cat-content" id="cat-liver">
+  <div class="sec-header"><div class="sec-bar"></div><span class="sec-emoji">🫁</span><div class="sec-title">肝功能（Liver）</div></div>
+  <div class="note-box-sm">所有参考范围可能因检测仪器、试剂和实验室不同而略有差异，请以您报告单上标注的参考范围为准。</div>
+
+  <div class="item-card" data-id="alt" onclick="toggleCard(this)">
+    <div class="item-header"><div class="item-dot"></div><div class="item-main"><div class="item-name">丙氨酸氨基转移酶</div><div class="item-en">ALT</div></div><div class="item-arrow">▼</div></div>
+    <div class="item-body"><div class="item-body-inner">
+      <div class="item-row"><div class="item-label">参考范围</div><div class="item-val">男性 9 — 50 U/L｜女性 7 — 40 U/L</div></div>
+      <div class="item-row"><div class="item-label">偏高</div><div class="item-desc">肝细胞损伤最敏感的指标之一：病毒性肝炎、酒精性肝病、脂肪肝、药物性肝损伤、肝硬化活动期。轻微升高也可见于剧烈运动、肌肉损伤。</div></div>
+      <div class="item-row"><div class="item-label">偏低</div><div class="item-desc">一般无临床意义。</div></div>
+    </div></div>
+  </div>
+
+  <div class="item-card" data-id="ast" onclick="toggleCard(this)">
+    <div class="item-header"><div class="item-dot"></div><div class="item-main"><div class="item-name">天冬氨酸氨基转移酶</div><div class="item-en">AST</div></div><div class="item-arrow">▼</div></div>
+    <div class="item-body"><div class="item-body-inner">
+      <div class="item-row"><div class="item-label">参考范围</div><div class="item-val">男性 15 — 40 U/L｜女性 13 — 35 U/L</div></div>
+      <div class="item-row"><div class="item-label">偏高</div><div class="item-desc">存在于肝细胞、心肌、骨骼肌。AST&gt;ALT：酒精性肝病、肝硬化；ALT&gt;AST：急性病毒性肝炎。心肌梗死时AST也显著升高。</div></div>
+      <div class="item-row"><div class="item-label">偏低</div><div class="item-desc">一般无临床意义。</div></div>
+    </div></div>
+  </div>
+
+  <div class="item-card" data-id="ggt" onclick="toggleCard(this)">
+    <div class="item-header"><div class="item-dot"></div><div class="item-main"><div class="item-name">γ-谷氨酰转移酶</div><div class="item-en">GGT</div></div><div class="item-arrow">▼</div></div>
+    <div class="item-body"><div class="item-body-inner">
+      <div class="item-row"><div class="item-label">参考范围</div><div class="item-val">男性 10 — 60 U/L｜女性 7 — 45 U/L</div></div>
+      <div class="item-row"><div class="item-label">偏高</div><div class="item-desc">胆汁淤积的敏感指标；酒精性肝病时显著升高；药物性肝损伤、肝癌、胰腺癌。长期饮酒者常见GGT升高。</div></div>
+      <div class="item-row"><div class="item-label">偏低</div><div class="item-desc">一般无临床意义。</div></div>
+    </div></div>
+  </div>
+
+  <div class="item-card" data-id="alp" onclick="toggleCard(this)">
+    <div class="item-header"><div class="item-dot"></div><div class="item-main"><div class="item-name">碱性磷酸酶</div><div class="item-en">ALP</div></div><div class="item-arrow">▼</div></div>
+    <div class="item-body"><div class="item-body-inner">
+      <div class="item-row"><div class="item-label">参考范围</div><div class="item-val">成人 45 — 125 U/L</div></div>
+      <div class="item-row"><div class="item-label">偏高</div><div class="item-desc">胆汁淤积、胆道梗阻（升高幅度常&gt;3倍）；肝癌、骨转移癌、骨折愈合期、妊娠晚期（胎盘来源）、儿童生长期（生理性升高）。</div></div>
+      <div class="item-row"><div class="item-label">偏低</div><div class="item-desc">遗传性低磷酸酶血症、甲状腺功能减退、严重贫血、营养不良。</div></div>
+    </div></div>
+  </div>
+
+  <div class="item-card" data-id="tbil" onclick="toggleCard(this)">
+    <div class="item-header"><div class="item-dot"></div><div class="item-main"><div class="item-name">总胆红素</div><div class="item-en">TBIL</div></div><div class="item-arrow">▼</div></div>
+    <div class="item-body"><div class="item-body-inner">
+      <div class="item-row"><div class="item-label">参考范围</div><div class="item-val">3.4 — 17.1 μmol/L</div></div>
+      <div class="item-row"><div class="item-label">偏高</div><div class="item-desc">黄疸：肝细胞性（肝炎、肝硬化）；梗阻性（胆结石、胆管癌、胰头癌）；溶血性（溶血性贫血、新生儿黄疸）。超过34.2 μmol/L肉眼可辨巩膜发黄。</div></div>
+      <div class="item-row"><div class="item-label">偏低</div><div class="item-desc">一般无临床意义，个别见于缺铁性贫血。</div></div>
+    </div></div>
+  </div>
+
+  <div class="item-card" data-id="dbil" onclick="toggleCard(this)">
+    <div class="item-header"><div class="item-dot"></div><div class="item-main"><div class="item-name">直接胆红素</div><div class="item-en">DBIL</div></div><div class="item-arrow">▼</div></div>
+    <div class="item-body"><div class="item-body-inner">
+      <div class="item-row"><div class="item-label">参考范围</div><div class="item-val">0 — 6.8 μmol/L</div></div>
+      <div class="item-row"><div class="item-label">偏高</div><div class="item-desc">DBIL/TBIL&gt;50%：梗阻性黄疸（胆结石、胆管癌）；肝细胞性黄疸。DBIL能通过肾小球滤过从尿排出，梗阻时尿色加深呈茶色。</div></div>
+      <div class="item-row"><div class="item-label">偏低</div><div class="item-desc">一般无临床意义。</div></div>
+    </div></div>
+  </div>
+
+  <div class="item-card" data-id="tp" onclick="toggleCard(this)">
+    <div class="item-header"><div class="item-dot"></div><div class="item-main"><div class="item-name">总蛋白</div><div class="item-en">TP</div></div><div class="item-arrow">▼</div></div>
+    <div class="item-body"><div class="item-body-inner">
+      <div class="item-row"><div class="item-label">参考范围</div><div class="item-val">65 — 85 g/L</div></div>
+      <div class="item-row"><div class="item-label">偏高</div><div class="item-desc">多发性骨髓瘤、脱水导致血液浓缩、慢性肝病球蛋白升高。</div></div>
+      <div class="item-row"><div class="item-label">偏低</div><div class="item-desc">营养不良、肾病综合征（大量蛋白从尿中丢失）、肝硬化蛋白合成减少、慢性消耗性疾病（如肿瘤晚期）。</div></div>
+    </div></div>
+  </div>
+
+  <div class="item-card" data-id="alb" onclick="toggleCard(this)">
+    <div class="item-header"><div class="item-dot"></div><div class="item-main"><div class="item-name">白蛋白</div><div class="item-en">ALB</div></div><div class="item-arrow">▼</div></div>
+    <div class="item-body"><div class="item-body-inner">
+      <div class="item-row"><div class="item-label">参考范围</div><div class="item-val">40 — 55 g/L</div></div>
+      <div class="item-row"><div class="item-label">偏高</div><div class="item-desc">脱水、血液浓缩。</div></div>
+      <div class="item-row"><div class="item-label">偏低</div><div class="item-desc">肝硬化蛋白合成减少（预后判断重要指标）；肾病综合征蛋白丢失；营养不良、恶性肿瘤消耗。ALB<30提示预后不良。</div></div>
+    </div></div>
+  </div>
+</div>
+
+<!-- ===== 3. 肾功能 ===== -->
+<div class="cat-content" id="cat-kidney">
+  <div class="sec-header"><div class="sec-bar"></div><span class="sec-emoji">🫘</span><div class="sec-title">肾功能（Renal）</div></div>
+  <div class="note-box-sm">所有参考范围可能因检测仪器、试剂和实验室不同而略有差异，请以您报告单上标注的参考范围为准。</div>
+
+  <div class="item-card" data-id="crea" onclick="toggleCard(this)">
+    <div class="item-header"><div class="item-dot"></div><div class="item-main"><div class="item-name">血肌酐</div><div class="item-en">Cr</div></div><div class="item-arrow">▼</div></div>
+    <div class="item-body"><div class="item-body-inner">
+      <div class="item-row"><div class="item-label">参考范围</div><div class="item-val">男性 59 — 104 μmol/L｜女性 45 — 84 μmol/L</div></div>
+      <div class="item-row"><div class="item-label">偏高</div><div class="item-desc">肾功能受损的经典指标。急/慢性肾衰竭、肾小球肾炎、高血压肾病、糖尿病肾病。肌酐值翻倍通常意味着肾小球滤过率下降约一半。</div></div>
+      <div class="item-row"><div class="item-label">偏低</div><div class="item-desc">肌肉萎缩、妊娠期（血液稀释）、老年人肌肉量减少。</div></div>
+    </div></div>
+  </div>
+
+  <div class="item-card" data-id="bun" onclick="toggleCard(this)">
+    <div class="item-header"><div class="item-dot"></div><div class="item-main"><div class="item-name">尿素氮</div><div class="item-en">BUN</div></div><div class="item-arrow">▼</div></div>
+    <div class="item-body"><div class="item-body-inner">
+      <div class="item-row"><div class="item-label">参考范围</div><div class="item-val">2.9 — 8.2 mmol/L</div></div>
+      <div class="item-row"><div class="item-label">偏高</div><div class="item-desc">肾功能减退、高蛋白饮食、消化道出血（血液被肠道吸收后蛋白分解增多）、脱水、感染、大面积烧伤。BUN/Cr&gt;20:1 提示肾前性因素。</div></div>
+      <div class="item-row"><div class="item-label">偏低</div><div class="item-desc">严重肝病（尿素合成减少）、营养不良、妊娠期、大量饮水后。</div></div>
+    </div></div>
+  </div>
+
+  <div class="item-card" data-id="ua" onclick="toggleCard(this)">
+    <div class="item-header"><div class="item-dot"></div><div class="item-main"><div class="item-name">尿酸</div><div class="item-en">UA</div></div><div class="item-arrow">▼</div></div>
+    <div class="item-body"><div class="item-body-inner">
+      <div class="item-row"><div class="item-label">参考范围</div><div class="item-val">男性 208 — 428 μmol/L｜女性 155 — 357 μmol/L</div></div>
+      <div class="item-row"><div class="item-label">偏高</div><div class="item-desc">高尿酸血症→痛风；肾功能减退排泄减少；高嘌呤饮食、白血病化疗后（细胞大量破坏）；长期利尿剂使用。</div></div>
+      <div class="item-row"><div class="item-label">偏低</div><div class="item-desc">范可尼综合征、Wilson病、一些药物影响。</div></div>
+    </div></div>
+  </div>
+
+  <div class="item-card" data-id="cysc" onclick="toggleCard(this)">
+    <div class="item-header"><div class="item-dot"></div><div class="item-main"><div class="item-name">胱抑素C</div><div class="item-en">CysC</div></div><div class="item-arrow">▼</div></div>
+    <div class="item-body"><div class="item-body-inner">
+      <div class="item-row"><div class="item-label">参考范围</div><div class="item-val">0.51 — 1.09 mg/L</div></div>
+      <div class="item-row"><div class="item-label">偏高</div><div class="item-desc">肾小球滤过率下降的敏感早期指标，不受肌肉量和年龄影响，比肌酐更早反映肾功能损伤。</div></div>
+      <div class="item-row"><div class="item-label">偏低</div><div class="item-desc">甲状腺功能亢进（代谢加速清除）。</div></div>
+    </div></div>
+  </div>
+
+  <div class="item-card" data-id="egfr" onclick="toggleCard(this)">
+    <div class="item-header"><div class="item-dot"></div><div class="item-main"><div class="item-name">估算肾小球滤过率</div><div class="item-en">eGFR</div></div><div class="item-arrow">▼</div></div>
+    <div class="item-body"><div class="item-body-inner">
+      <div class="item-row"><div class="item-label">参考范围</div><div class="item-val">≥ 90 mL/min/1.73m²</div></div>
+      <div class="item-row"><div class="item-label">偏高</div><div class="item-desc">一般无临床意义，&gt;120 可见于妊娠早期。</div></div>
+      <div class="item-row"><div class="item-label">偏低</div><div class="item-desc">60—89：轻度下降；30—59：中度下降（CKD3期）；15—29：重度下降（CKD4期）；<15：肾衰竭期（CKD5期），需考虑透析。</div></div>
+    </div></div>
+  </div>
+</div>
+
+<!-- ===== 4. 血脂 ===== -->
+<div class="cat-content" id="cat-lipid">
+  <div class="sec-header"><div class="sec-bar"></div><span class="sec-emoji">🧈</span><div class="sec-title">血脂（Lipid）</div></div>
+  <div class="note-box-sm">所有参考范围可能因检测仪器、试剂和实验室不同而略有差异，请以您报告单上标注的参考范围为准。</div>
+
+  <div class="item-card" data-id="tc" onclick="toggleCard(this)">
+    <div class="item-header"><div class="item-dot"></div><div class="item-main"><div class="item-name">总胆固醇</div><div class="item-en">TC</div></div><div class="item-arrow">▼</div></div>
+    <div class="item-body"><div class="item-body-inner">
+      <div class="item-row"><div class="item-label">参考范围</div><div class="item-val">理想 < 5.18 mmol/L｜边缘升高 5.18 — 6.19｜升高 ≥ 6.22</div></div>
+      <div class="item-row"><div class="item-label">偏高</div><div class="item-desc">动脉粥样硬化、冠心病和脑卒中重要危险因素；甲状腺功能减退、肾病综合征、阻塞性黄疸、家族性高胆固醇血症。</div></div>
+      <div class="item-row"><div class="item-label">偏低</div><div class="item-desc">严重肝病、甲亢、营养不良、恶性肿瘤恶病质。</div></div>
+    </div></div>
+  </div>
+
+  <div class="item-card" data-id="tg" onclick="toggleCard(this)">
+    <div class="item-header"><div class="item-dot"></div><div class="item-main"><div class="item-name">甘油三酯</div><div class="item-en">TG</div></div><div class="item-arrow">▼</div></div>
+    <div class="item-body"><div class="item-body-inner">
+      <div class="item-row"><div class="item-label">参考范围</div><div class="item-val">理想 < 1.70 mmol/L｜边缘升高 1.70 — 2.25｜升高 ≥ 2.26</div></div>
+      <div class="item-row"><div class="item-label">偏高</div><div class="item-desc">冠心病独立危险因素；严重升高（≥5.65）可诱发急性胰腺炎；肥胖、糖尿病、高糖饮食、酗酒、某些药物（激素、利尿剂）。</div></div>
+      <div class="item-row"><div class="item-label">偏低</div><div class="item-desc">甲亢、严重肝病、吸收不良综合征、营养不良。</div></div>
+    </div></div>
+  </div>
+
+  <div class="item-card" data-id="hdl" onclick="toggleCard(this)">
+    <div class="item-header"><div class="item-dot"></div><div class="item-main"><div class="item-name">高密度脂蛋白胆固醇</div><div class="item-en">HDL-C</div></div><div class="item-arrow">▼</div></div>
+    <div class="item-body"><div class="item-body-inner">
+      <div class="item-row"><div class="item-label">参考范围</div><div class="item-val">理想 ≥ 1.04 mmol/L</div></div>
+      <div class="item-row"><div class="item-label">偏高</div><div class="item-desc">即"好胆固醇"升高——对心血管有保护作用。可见于规律运动者、适量饮酒者、使用雌激素。</div></div>
+      <div class="item-row"><div class="item-label">偏低</div><div class="item-desc">动脉粥样硬化的强危险因素；见于肥胖、吸烟、缺乏运动、糖尿病、高甘油三酯血症。越低风险越大。</div></div>
+    </div></div>
+  </div>
+
+  <div class="item-card" data-id="ldl" onclick="toggleCard(this)">
+    <div class="item-header"><div class="item-dot"></div><div class="item-main"><div class="item-name">低密度脂蛋白胆固醇</div><div class="item-en">LDL-C</div></div><div class="item-arrow">▼</div></div>
+    <div class="item-body"><div class="item-body-inner">
+      <div class="item-row"><div class="item-label">参考范围</div><div class="item-val">理想 < 3.37 mmol/L｜边缘升高 3.37 — 4.12｜升高 ≥ 4.14</div></div>
+      <div class="item-row"><div class="item-label">偏高</div><div class="item-desc">"坏胆固醇"升高——动脉粥样硬化头号元凶，冠心病和脑卒中核心干预靶点。家族性高胆固醇血症、肾病综合征、甲减。</div></div>
+      <div class="item-row"><div class="item-label">偏低</div><div class="item-desc">甲亢、肝硬化、营养不良、吸收不良。</div></div>
+    </div></div>
+  </div>
+</div>
+
+<!-- ===== 5. 血糖 ===== -->
+<div class="cat-content" id="cat-glucose">
+  <div class="sec-header"><div class="sec-bar"></div><span class="sec-emoji">🍬</span><div class="sec-title">血糖（Glucose）</div></div>
+  <div class="note-box-sm">所有参考范围可能因检测仪器、试剂和实验室不同而略有差异，请以您报告单上标注的参考范围为准。</div>
+
+  <div class="item-card" data-id="fbg" onclick="toggleCard(this)">
+    <div class="item-header"><div class="item-dot"></div><div class="item-main"><div class="item-name">空腹血糖</div><div class="item-en">FBG</div></div><div class="item-arrow">▼</div></div>
+    <div class="item-body"><div class="item-body-inner">
+      <div class="item-row"><div class="item-label">参考范围</div><div class="item-val">3.9 — 6.1 mmol/L</div></div>
+      <div class="item-row"><div class="item-label">偏高</div><div class="item-desc">6.1—7.0：空腹血糖受损（糖尿病前期）；≥7.0（两次不同日检测）：糖尿病诊断标准之一。应激性高血糖（手术、感染）。</div></div>
+      <div class="item-row"><div class="item-label">偏低</div><div class="item-desc"><2.8：低血糖症，常见于降糖药过量、胰岛素瘤、严重肝病、长期饥饿。可出现出汗、心悸、意识模糊甚至昏迷。</div></div>
+    </div></div>
+  </div>
+
+  <div class="item-card" data-id="pb2h" onclick="toggleCard(this)">
+    <div class="item-header"><div class="item-dot"></div><div class="item-main"><div class="item-name">餐后2小时血糖</div><div class="item-en">2h PBG</div></div><div class="item-arrow">▼</div></div>
+    <div class="item-body"><div class="item-body-inner">
+      <div class="item-row"><div class="item-label">参考范围</div><div class="item-val">< 7.8 mmol/L</div></div>
+      <div class="item-row"><div class="item-label">偏高</div><div class="item-desc">7.8—11.1：糖耐量减低（糖尿病前期）；≥11.1：糖尿病诊断标准之一。</div></div>
+      <div class="item-row"><div class="item-label">偏低</div><div class="item-desc">反应性低血糖（餐后3—4小时出现），见于胃切除术后、早期糖尿病胰岛素分泌延迟。</div></div>
+    </div></div>
+  </div>
+
+  <div class="item-card" data-id="hba1c" onclick="toggleCard(this)">
+    <div class="item-header"><div class="item-dot"></div><div class="item-main"><div class="item-name">糖化血红蛋白</div><div class="item-en">HbA1c</div></div><div class="item-arrow">▼</div></div>
+    <div class="item-body"><div class="item-body-inner">
+      <div class="item-row"><div class="item-label">参考范围</div><div class="item-val">4.0% — 6.0%（非糖尿病成人）</div></div>
+      <div class="item-row"><div class="item-label">偏高</div><div class="item-desc">反映近2—3个月平均血糖水平，不受空腹和餐后波动影响。≥6.5%为糖尿病诊断标准之一。糖尿病控制目标一般<7.0%（个体化）。</div></div>
+      <div class="item-row"><div class="item-label">偏低</div><div class="item-desc">溶血性贫血、失血后新生成红细胞增多、血红蛋白病。</div></div>
+    </div></div>
+  </div>
+</div>
+
+<!-- ===== 6. 尿常规 ===== -->
+<div class="cat-content" id="cat-urine">
+  <div class="sec-header"><div class="sec-bar"></div><span class="sec-emoji">💧</span><div class="sec-title">尿常规（Urinalysis）</div></div>
+  <div class="note-box-sm">所有参考范围可能因检测仪器、试剂和实验室不同而略有差异，请以您报告单上标注的参考范围为准。</div>
+
+  <div class="item-card" data-id="upro" onclick="toggleCard(this)">
+    <div class="item-header"><div class="item-dot"></div><div class="item-main"><div class="item-name">尿蛋白</div><div class="item-en">PRO</div></div><div class="item-arrow">▼</div></div>
+    <div class="item-body"><div class="item-body-inner">
+      <div class="item-row"><div class="item-label">参考范围</div><div class="item-val">阴性（－）</div></div>
+      <div class="item-row"><div class="item-label">偏高</div><div class="item-desc">生理性：剧烈运动、发热、寒冷、体位性蛋白尿。病理：肾小球肾炎、肾病综合征、高血压肾病、糖尿病肾病。微量白蛋白尿是糖尿病肾病的早期信号。</div></div>
+    </div></div>
+  </div>
+
+  <div class="item-card" data-id="uglu" onclick="toggleCard(this)">
+    <div class="item-header"><div class="item-dot"></div><div class="item-main"><div class="item-name">尿糖</div><div class="item-en">GLU</div></div><div class="item-arrow">▼</div></div>
+    <div class="item-body"><div class="item-body-inner">
+      <div class="item-row"><div class="item-label">参考范围</div><div class="item-val">阴性（－）</div></div>
+      <div class="item-row"><div class="item-label">偏高</div><div class="item-desc">血糖超过肾糖阈（约10 mmol/L）时尿糖阳性；糖尿病、应激状态。肾性糖尿（血糖正常但肾小管重吸收障碍）也可阳性。</div></div>
+    </div></div>
+  </div>
+
+  <div class="item-card" data-id="ubld" onclick="toggleCard(this)">
+    <div class="item-header"><div class="item-dot"></div><div class="item-main"><div class="item-name">尿潜血</div><div class="item-en">BLD</div></div><div class="item-arrow">▼</div></div>
+    <div class="item-body"><div class="item-body-inner">
+      <div class="item-row"><div class="item-label">参考范围</div><div class="item-val">阴性（－）</div></div>
+      <div class="item-row"><div class="item-label">偏高</div><div class="item-desc">肾小球肾炎、泌尿系结石、尿路感染、肾肿瘤、膀胱肿瘤、前列腺增生。剧烈运动可有暂时阳性。女性经期可假阳性。</div></div>
+    </div></div>
+  </div>
+
+  <div class="item-card" data-id="uket" onclick="toggleCard(this)">
+    <div class="item-header"><div class="item-dot"></div><div class="item-main"><div class="item-name">尿酮体</div><div class="item-en">KET</div></div><div class="item-arrow">▼</div></div>
+    <div class="item-body"><div class="item-body-inner">
+      <div class="item-row"><div class="item-label">参考范围</div><div class="item-val">阴性（－）</div></div>
+      <div class="item-row"><div class="item-label">偏高</div><div class="item-desc">糖尿病酮症酸中毒（需紧急就医）；饥饿、剧烈运动、妊娠剧吐、高脂肪低碳水饮食（生酮饮食）。</div></div>
+    </div></div>
+  </div>
+
+  <div class="item-card" data-id="ubil" onclick="toggleCard(this)">
+    <div class="item-header"><div class="item-dot"></div><div class="item-main"><div class="item-name">尿胆红素</div><div class="item-en">BIL</div></div><div class="item-arrow">▼</div></div>
+    <div class="item-body"><div class="item-body-inner">
+      <div class="item-row"><div class="item-label">参考范围</div><div class="item-val">阴性（－）</div></div>
+      <div class="item-row"><div class="item-label">偏高</div><div class="item-desc">梗阻性黄疸、肝细胞性黄疸。结合DBIL升高+尿BIL阳性=梗阻或肝细胞性黄疸（非溶血性）。</div></div>
+    </div></div>
+  </div>
+
+  <div class="item-card" data-id="uuro" onclick="toggleCard(this)">
+    <div class="item-header"><div class="item-dot"></div><div class="item-main"><div class="item-name">尿胆原</div><div class="item-en">URO</div></div><div class="item-arrow">▼</div></div>
+    <div class="item-body"><div class="item-body-inner">
+      <div class="item-row"><div class="item-label">参考范围</div><div class="item-val">弱阳性（±）或 3.2 — 16 μmol/L</div></div>
+      <div class="item-row"><div class="item-label">偏高</div><div class="item-desc">溶血性黄疸、肝细胞性黄疸、便秘。</div></div>
+      <div class="item-row"><div class="item-label">偏低</div><div class="item-desc">完全性梗阻性黄疸（胆红素无法进入肠道转化成尿胆原）。</div></div>
+    </div></div>
+  </div>
+
+  <div class="item-card" data-id="uwbc" onclick="toggleCard(this)">
+    <div class="item-header"><div class="item-dot"></div><div class="item-main"><div class="item-name">尿白细胞</div><div class="item-en">LEU</div></div><div class="item-arrow">▼</div></div>
+    <div class="item-body"><div class="item-body-inner">
+      <div class="item-row"><div class="item-label">参考范围</div><div class="item-val">阴性（－）</div></div>
+      <div class="item-row"><div class="item-label">偏高</div><div class="item-desc">尿路感染（膀胱炎、肾盂肾炎）的敏感指标。女性尿标本容易被白带污染出现假阳性，建议留中段尿复查。</div></div>
+    </div></div>
+  </div>
+
+  <div class="item-card" data-id="unit" onclick="toggleCard(this)">
+    <div class="item-header"><div class="item-dot"></div><div class="item-main"><div class="item-name">亚硝酸盐</div><div class="item-en">NIT</div></div><div class="item-arrow">▼</div></div>
+    <div class="item-body"><div class="item-body-inner">
+      <div class="item-row"><div class="item-label">参考范围</div><div class="item-val">阴性（－）</div></div>
+      <div class="item-row"><div class="item-label">偏高</div><div class="item-desc">提示尿中存在能还原硝酸盐的细菌（如大肠杆菌），对泌尿系感染筛查有参考价值。阴性不能排除非硝酸盐还原菌引起的感染。</div></div>
+    </div></div>
+  </div>
+
+  <div class="item-card" data-id="uph" onclick="toggleCard(this)">
+    <div class="item-header"><div class="item-dot"></div><div class="item-main"><div class="item-name">酸碱度</div><div class="item-en">pH</div></div><div class="item-arrow">▼</div></div>
+    <div class="item-body"><div class="item-body-inner">
+      <div class="item-row"><div class="item-label">参考范围</div><div class="item-val">4.5 — 8.0</div></div>
+      <div class="item-row"><div class="item-label">偏高</div><div class="item-desc">（碱性）素食为主、尿液伪变（标本放置过久尿素分解）、变形杆菌尿路感染、肾小管酸中毒。</div></div>
+      <div class="item-row"><div class="item-label">偏低</div><div class="item-desc">（酸性）高蛋白饮食、代谢性/呼吸性酸中毒、痛风（尿酸沉淀易形成结石）、糖尿病酮症酸中毒。</div></div>
+    </div></div>
+  </div>
+
+  <div class="item-card" data-id="usg" onclick="toggleCard(this)">
+    <div class="item-header"><div class="item-dot"></div><div class="item-main"><div class="item-name">尿比重</div><div class="item-en">SG</div></div><div class="item-arrow">▼</div></div>
+    <div class="item-body"><div class="item-body-inner">
+      <div class="item-row"><div class="item-label">参考范围</div><div class="item-val">1.015 — 1.025</div></div>
+      <div class="item-row"><div class="item-label">偏高</div><div class="item-desc">脱水、糖尿病、造影剂使用后、蛋白尿。</div></div>
+      <div class="item-row"><div class="item-label">偏低</div><div class="item-desc">大量饮水、尿崩症、利尿剂使用、肾小管浓缩功能减退。固定于 1.010左右提示慢性肾衰竭（等渗尿）。</div></div>
+    </div></div>
+  </div>
+</div>
+
+<!-- ===== 7. 甲状腺功能 ===== -->
+<div class="cat-content" id="cat-thyroid">
+  <div class="sec-header"><div class="sec-bar"></div><span class="sec-emoji">🦋</span><div class="sec-title">甲状腺功能（Thyroid）</div></div>
+  <div class="note-box-sm">所有参考范围可能因检测仪器、试剂和实验室不同而略有差异，请以您报告单上标注的参考范围为准。</div>
+
+  <div class="item-card" data-id="tsh" onclick="toggleCard(this)">
+    <div class="item-header"><div class="item-dot"></div><div class="item-main"><div class="item-name">促甲状腺激素</div><div class="item-en">TSH</div></div><div class="item-arrow">▼</div></div>
+    <div class="item-body"><div class="item-body-inner">
+      <div class="item-row"><div class="item-label">参考范围</div><div class="item-val">0.27 — 4.20 mIU/L</div></div>
+      <div class="item-row"><div class="item-label">偏高</div><div class="item-desc">原发性甲减（最敏感指标）；亚临床甲减。垂体TSH瘤罕见。</div></div>
+      <div class="item-row"><div class="item-label">偏低</div><div class="item-desc">甲亢（Graves病最常见）、亚临床甲亢、过度外源性补充甲状腺素、垂体性甲减。</div></div>
+    </div></div>
+  </div>
+
+  <div class="item-card" data-id="ft3" onclick="toggleCard(this)">
+    <div class="item-header"><div class="item-dot"></div><div class="item-main"><div class="item-name">游离三碘甲状腺原氨酸</div><div class="item-en">FT3</div></div><div class="item-arrow">▼</div></div>
+    <div class="item-body"><div class="item-body-inner">
+      <div class="item-row"><div class="item-label">参考范围</div><div class="item-val">3.1 — 6.8 pmol/L</div></div>
+      <div class="item-row"><div class="item-label">偏高</div><div class="item-desc">甲亢（Graves病、甲状腺结节性毒性腺瘤），T3型甲亢时仅FT3升高。</div></div>
+      <div class="item-row"><div class="item-label">偏低</div><div class="item-desc">各种原因甲减、低T3综合征（重症疾病时）——为非甲状腺疾病所致，不需补充甲状腺素。</div></div>
+    </div></div>
+  </div>
+
+  <div class="item-card" data-id="ft4" onclick="toggleCard(this)">
+    <div class="item-header"><div class="item-dot"></div><div class="item-main"><div class="item-name">游离甲状腺素</div><div class="item-en">FT4</div></div><div class="item-arrow">▼</div></div>
+    <div class="item-body"><div class="item-body-inner">
+      <div class="item-row"><div class="item-label">参考范围</div><div class="item-val">12 — 22 pmol/L</div></div>
+      <div class="item-row"><div class="item-label">偏高</div><div class="item-desc">甲亢，可用于疗效监测。妊娠期由于TBG增多，FT4相对总T4更可靠。</div></div>
+      <div class="item-row"><div class="item-label">偏低</div><div class="item-desc">各种原因甲减。FT4在甲减治疗随访中为关键监测指标。</div></div>
+    </div></div>
+  </div>
+
+  <div class="item-card" data-id="tpoab" onclick="toggleCard(this)">
+    <div class="item-header"><div class="item-dot"></div><div class="item-main"><div class="item-name">甲状腺过氧化物酶抗体</div><div class="item-en">TPOAb</div></div><div class="item-arrow">▼</div></div>
+    <div class="item-body"><div class="item-body-inner">
+      <div class="item-row"><div class="item-label">参考范围</div><div class="item-val">< 34 IU/mL</div></div>
+      <div class="item-row"><div class="item-label">偏高</div><div class="item-desc">桥本甲状腺炎（最常见的自身免疫性甲状腺疾病）的主要血清标志物。甲减患者的这一项抗体大部分阳性。也见于一部分Graves病患者和正常人。</div></div>
+    </div></div>
+  </div>
+
+  <div class="item-card" data-id="tgab" onclick="toggleCard(this)">
+    <div class="item-header"><div class="item-dot"></div><div class="item-main"><div class="item-name">甲状腺球蛋白抗体</div><div class="item-en">TgAb</div></div><div class="item-arrow">▼</div></div>
+    <div class="item-body"><div class="item-body-inner">
+      <div class="item-row"><div class="item-label">参考范围</div><div class="item-val">< 115 IU/mL</div></div>
+      <div class="item-row"><div class="item-label">偏高</div><div class="item-desc">与TPOAb类似，提示自身免疫性甲状腺疾病。TgAb还用于甲状腺癌术后随访（干扰Tg测定）。</div></div>
+    </div></div>
+  </div>
+</div>
+
+<!-- ===== 8. 凝血功能 ===== -->
+<div class="cat-content" id="cat-coag">
+  <div class="sec-header"><div class="sec-bar"></div><span class="sec-emoji">🩹</span><div class="sec-title">凝血功能（Coagulation）</div></div>
+  <div class="note-box-sm">所有参考范围可能因检测仪器、试剂和实验室不同而略有差异，请以您报告单上标注的参考范围为准。</div>
+
+  <div class="item-card" data-id="pt" onclick="toggleCard(this)">
+    <div class="item-header"><div class="item-dot"></div><div class="item-main"><div class="item-name">凝血酶原时间</div><div class="item-en">PT</div></div><div class="item-arrow">▼</div></div>
+    <div class="item-body"><div class="item-body-inner">
+      <div class="item-row"><div class="item-label">参考范围</div><div class="item-val">11.0 — 14.5 秒（因试剂而异）</div></div>
+      <div class="item-row"><div class="item-label">偏高</div><div class="item-desc">见于肝病（肝硬化、肝炎）、维生素K缺乏、口服华法林、DIC消耗期。延长超过正常对照3秒以上为异常。</div></div>
+      <div class="item-row"><div class="item-label">偏低</div><div class="item-desc">高凝状态，一般无特殊临床意义。</div></div>
+    </div></div>
+  </div>
+
+  <div class="item-card" data-id="inr" onclick="toggleCard(this)">
+    <div class="item-header"><div class="item-dot"></div><div class="item-main"><div class="item-name">国际标准化比值</div><div class="item-en">INR</div></div><div class="item-arrow">▼</div></div>
+    <div class="item-body"><div class="item-body-inner">
+      <div class="item-row"><div class="item-label">参考范围</div><div class="item-val">0.8 — 1.2（未抗凝者）</div></div>
+      <div class="item-row"><div class="item-label">偏高</div><div class="item-desc">口服华法林抗凝治疗监测核心指标。一般目标范围2.0—3.0（具体因适应症调整）。肝病、DIC等也可升高。</div></div>
+      <div class="item-row"><div class="item-label">偏低</div><div class="item-desc">一般无特殊临床意义，部分高凝状态可略低。</div></div>
+    </div></div>
+  </div>
+
+  <div class="item-card" data-id="aptt" onclick="toggleCard(this)">
+    <div class="item-header"><div class="item-dot"></div><div class="item-main"><div class="item-name">活化部分凝血活酶时间</div><div class="item-en">APTT</div></div><div class="item-arrow">▼</div></div>
+    <div class="item-body"><div class="item-body-inner">
+      <div class="item-row"><div class="item-label">参考范围</div><div class="item-val">28 — 43 秒（因试剂而异）</div></div>
+      <div class="item-row"><div class="item-label">偏高</div><div class="item-desc">肝素抗凝监测的首选指标；血友病（内源凝血因子缺乏）；狼疮抗凝物存在（做纠正试验可鉴别）；DIC。延长超过正常对照10秒以上为异常。</div></div>
+      <div class="item-row"><div class="item-label">偏低</div><div class="item-desc">高凝状态，临床意义有限。</div></div>
+    </div></div>
+  </div>
+
+  <div class="item-card" data-id="tt" onclick="toggleCard(this)">
+    <div class="item-header"><div class="item-dot"></div><div class="item-main"><div class="item-name">凝血酶时间</div><div class="item-en">TT</div></div><div class="item-arrow">▼</div></div>
+    <div class="item-body"><div class="item-body-inner">
+      <div class="item-row"><div class="item-label">参考范围</div><div class="item-val">14 — 21 秒</div></div>
+      <div class="item-row"><div class="item-label">偏高</div><div class="item-desc">肝素/类肝素物质增多；低/异常纤维蛋白原血症；纤维蛋白降解产物（FDP）增多干扰；DIC。</div></div>
+      <div class="item-row"><div class="item-label">偏低</div><div class="item-desc">一般无特殊临床意义。</div></div>
+    </div></div>
+  </div>
+
+  <div class="item-card" data-id="fib" onclick="toggleCard(this)">
+    <div class="item-header"><div class="item-dot"></div><div class="item-main"><div class="item-name">纤维蛋白原</div><div class="item-en">FIB</div></div><div class="item-arrow">▼</div></div>
+    <div class="item-body"><div class="item-body-inner">
+      <div class="item-row"><div class="item-label">参考范围</div><div class="item-val">2.0 — 4.0 g/L</div></div>
+      <div class="item-row"><div class="item-label">偏高</div><div class="item-desc">急性炎症、感染、创伤、手术后、妊娠晚期。是心脑血管事件的独立危险因素之一。</div></div>
+      <div class="item-row"><div class="item-label">偏低</div><div class="item-desc">DIC消耗期、严重肝病（合成减少）、大量输血后稀释性减少、先天性纤维蛋白原缺乏症（罕见）。</div></div>
+    </div></div>
+  </div>
+
+  <div class="item-card" data-id="ddimer" onclick="toggleCard(this)">
+    <div class="item-header"><div class="item-dot"></div><div class="item-main"><div class="item-name">D-二聚体</div><div class="item-en">D-Dimer</div></div><div class="item-arrow">▼</div></div>
+    <div class="item-body"><div class="item-body-inner">
+      <div class="item-row"><div class="item-label">参考范围</div><div class="item-val">< 0.5 mg/L（或 < 500 μg/L）</div></div>
+      <div class="item-row"><div class="item-label">偏高</div><div class="item-desc">血栓形成后纤溶激活标志物。阴性可基本排除深静脉血栓/肺栓塞（高阴性预测值）。阳性也可见于DIC、恶性肿瘤、手术后、感染、妊娠、老年人。需结合临床症状和其他检查综合判断。</div></div>
+      <div class="item-row"><div class="item-label">偏低</div><div class="item-desc">正常范围内，一般无特殊意义。</div></div>
+    </div></div>
+  </div>
+</div>
+
+<!-- 免责声明 -->
+<div class="disclaimer">
+  <strong>⚠️ 免责声明：</strong>本文仅供健康科普参考，不可替代专业医疗诊断。指标异常不代表确诊疾病，请务必咨询执业医师。出现突发的严重不适请立即前往急诊就医。
+</div>
+
+<!-- 参考来源 -->
+<div class="source">
+  <div class="source-title">📚 数据参考来源</div>
+  · 国家卫生健康委员会临床检验标准 WS/T 系列<br>
+  · 《全国临床检验操作规程》（第4版）· 人民卫生出版社<br>
+  · 中华医学会检验医学分会相关指南<br>
+  · 各指标英文名称依据国际检验医学命名规范（IFCC）
+</div>
+
+<div class="footer">—— 人体维修指南 ——</div>
+
+<script>
+// 图标网格渲染（使用与症状自查完全相同的模式）
+var cats = [
+  { id:'blood',   emoji:'🩸', name:'血常规',   en:'CBC' },
+  { id:'liver',   emoji:'🫁', name:'肝功能',   en:'Liver' },
+  { id:'kidney',  emoji:'🫘', name:'肾功能',   en:'Renal' },
+  { id:'lipid',   emoji:'🧈', name:'血脂',     en:'Lipid' },
+  { id:'glucose', emoji:'🍬', name:'血糖',     en:'Glucose' },
+  { id:'urine',   emoji:'💧', name:'尿常规',   en:'Urinalysis' },
+  { id:'thyroid', emoji:'🦋', name:'甲状腺',   en:'Thyroid' },
+  { id:'coag',    emoji:'🩹', name:'凝血功能', en:'Coagulation' }
+];
+
+var grid = document.getElementById('iconGrid');
+if (grid) {
+  var h = '';
+  for (var i = 0; i < cats.length; i++) {
+    var c = cats[i];
+    h += '<div class="icon-card' + (i === 0 ? ' active' : '') + '" data-id="' + c.id + '" onclick="showCat(\'' + c.id + '\')">';
+    h += '<div class="icon-emoji">' + c.emoji + '</div>';
+    h += '<div class="icon-name">' + c.name + '</div>';
+    h += '</div>';
+  }
+  grid.innerHTML = h;
+}
+
+// 卡片展开/收起
+function toggleCard(card) {
+  card.classList.toggle('expanded');
+}
+
+// 切换分类
+var iconCards = [];
+function reloadCards() {
+  iconCards = [];
+  var all = document.querySelectorAll('.icon-card');
+  for (var i = 0; i < all.length; i++) { iconCards.push(all[i]); }
+}
+reloadCards();
+
+function showCat(id) {
+  var contents = document.querySelectorAll('.cat-content');
+  for (var i = 0; i < contents.length; i++) { contents[i].classList.remove('active'); }
+  var target = document.getElementById('cat-' + id);
+  if (target) { target.classList.add('active'); }
+  for (var j = 0; j < iconCards.length; j++) {
+    iconCards[j].classList.toggle('active', iconCards[j].getAttribute('data-id') === id);
+  }
+  var sr = document.getElementById('searchResults');
+  if (sr) sr.style.display = 'none';
+  document.getElementById('searchBox').value = '';
+}
+
+// 搜索（基于HTML中所有item-card的文本匹配）
+function doSearch(q) {
+  var results = document.getElementById('searchResults');
+  if (!results) return;
+  q = (q || '').trim();
+  if (!q) { results.style.display = 'none'; return; }
+  var kw = q.toLowerCase();
+
+  // 扫描所有cat-content，收集item-card信息
+  var matches = [];
+  var contents = document.querySelectorAll('.cat-content');
+  for (var i = 0; i < contents.length; i++) {
+    var ct = contents[i];
+    var catId = ct.id.replace('cat-', '');
+    var catLabel = '';
+    for (var k = 0; k < cats.length; k++) {
+      if (cats[k].id === catId) { catLabel = cats[k].name; break; }
+    }
+    var cards = ct.querySelectorAll('.item-card');
+    for (var j = 0; j < cards.length; j++) {
+      var card = cards[j];
+      var nameEl = card.querySelector('.item-name');
+      var enEl = card.querySelector('.item-en');
+      var valEl = card.querySelector('.item-val');
+      var name = nameEl ? nameEl.textContent : '';
+      var en = enEl ? enEl.textContent : '';
+      var val = valEl ? valEl.textContent.split('｜')[0].split('|')[0] : '';
+      if (name.indexOf(q) !== -1 || en.toLowerCase().indexOf(kw) !== -1 || catLabel.indexOf(q) !== -1) {
+        matches.push({ name:name, en:en, catId:catId, catName:catLabel, range:val, el:card });
+      }
+    }
+  }
+  matches = matches.slice(0, 10);
+
+  if (matches.length === 0) {
+    results.style.display = 'block';
+    results.innerHTML = '<div class="no-result">未找到匹配的检查指标，请尝试其他关键词</div>';
+    return;
+  }
+  results.style.display = 'block';
+  var html = '';
+  for (var m = 0; m < matches.length; m++) {
+    var r = matches[m];
+    html += '<div class="sri" data-cat="' + r.catId + '" data-test="' + r.catId + '" onclick="jumpFromSearch(\'' + r.catId + '\',this)">';
+    html += '<div class="sri-name">' + r.name + ' <span style="font-weight:400;color:#999">(' + r.en + ')</span></div>';
+    html += '<div class="sri-info">' + r.catName + ' · 参考范围：' + r.range + '</div>';
+    html += '</div>';
+  }
+  results.innerHTML = html;
+}
+
+function jumpFromSearch(catId, el) {
+  // 切换到对应分类
+  showCat(catId);
+  // 找到对应的item-card并展开+滚动
+  setTimeout(function() {
+    var ct = document.getElementById('cat-' + catId);
+    if (!ct) return;
+    var cards = ct.querySelectorAll('.item-card');
+    // 找同名item-card
+    var name = el.querySelector('.sri-name').textContent.split(' (')[0];
+    for (var i = 0; i < cards.length; i++) {
+      var n = cards[i].querySelector('.item-name');
+      if (n && n.textContent === name) {
+        cards[i].classList.add('expanded');
+        cards[i].scrollIntoView({ behavior:'smooth', block:'center' });
+        break;
+      }
+    }
+  }, 250);
+}
+
+// 键盘事件
+var sb = document.getElementById('searchBox');
+if (sb) {
+  sb.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') {
+      document.getElementById('searchResults').style.display = 'none';
+      this.blur();
+    }
+  });
+}
+document.addEventListener('click', function(e) {
+  var sr = document.getElementById('searchResults');
+  var sb = document.getElementById('searchBox');
+  if (!sr || !sb) return;
+  if (!sr.contains(e.target) && e.target !== sb) {
+    sr.style.display = 'none';
+  }
+});
+</script>
+
+<div style="text-align:center;padding:24px 16px;font-size:12px;color:#999;line-height:1.8;">
+  <a href="https://beian.miit.gov.cn/" target="_blank"></a>
+</div>
+</body>
+</html>

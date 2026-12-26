@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>症状自查 · 人体维修指南</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    font-family: -apple-system, 'PingFang SC', 'Helvetica Neue', sans-serif;
+    background: #f5f7fa;
+    color: #1a1a2e;
+    min-height: 100vh;
+    font-size: 15px;
+  }
+
+  /* ── Header ── */
+  .header {
+    background: #0a4a4a;
+    padding: 24px 20px 20px;
+    text-align: center;
+  }
+  .header-brand { font-size: 13px; color: rgba(255,255,255,.7); margin-bottom: 6px; }
+  .header-brand::before { content: "🩺 "; }
+  .header-title { font-size: 22px; font-weight: 700; color: #fff; margin-bottom: 4px; letter-spacing: 1px; }
+  .header-sub   { font-size: 13px; color: rgba(255,255,255,.65); }
+
+  /* ── 搜索 ── */
+  .search-wrap { padding: 14px 16px 0; position: relative; }
+  .search-box {
+    width: 100%; padding: 11px 14px 11px 40px;
+    border-radius: 22px; border: none;
+    background: #fff; font-size: 14px; color: #333;
+    box-shadow: 0 2px 10px rgba(0,0,0,.08); outline: none;
+    -webkit-appearance: none;
+  }
+  .search-box::placeholder { color: #bbb; }
+  .search-icon { position: absolute; left: 28px; top: 50%; transform: translateY(-50%); font-size: 16px; }
+
+  .search-results {
+    display: none; margin: 8px 16px 0;
+    background: #fff; border-radius: 14px;
+    box-shadow: 0 4px 18px rgba(0,0,0,.1); overflow: hidden;
+    max-height: 320px; overflow-y: auto;
+  }
+  .sri {
+    padding: 11px 14px; border-bottom: 1px solid #f2f3f7;
+    cursor: pointer; transition: background .12s;
+  }
+  .sri:last-child { border-bottom: none; }
+  .sri:active { background: #f4f6fb; }
+  .sri-name { font-size: 14px; font-weight: 600; color: #1a1a2e; }
+  .sri-info { font-size: 12px; color: #999; margin-top: 2px; }
+  .sri-tag {
+    display: inline-block; background: #e3ecfd; color: #1565c0;
+    border-radius: 7px; padding: 1px 7px; font-size: 11px; font-weight: 600; margin-right: 4px;
+  }
+  .sri-tag.urg { background: #fdecea; color: #c62828; }
+  .no-result { padding: 18px; text-align: center; color: #bbb; font-size: 13px; }
+
+  /* ── 警告条 ── */
+  .warn-bar {
+    margin: 12px 16px 0;
+    background: #fff8e6; border-radius: 10px;
+    padding: 10px 14px; font-size: 12px; color: #8c6d1f; line-height: 1.7;
+  }
+  .warn-bar strong { color: #c62828; }
+
+  /* ── 图标网格 ── */
+  .grid-label {
+    margin: 16px 16px 10px;
+    font-size: 14px; font-weight: 600; color: #555;
+  }
+  .icon-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    padding: 0 16px;
+  }
+  .icon-card {
+    background: #fff;
+    border-radius: 14px;
+    padding: 12px 4px;
+    text-align: center;
+    box-shadow: 0 1px 6px rgba(0,0,0,.06);
+    cursor: pointer;
+    border: 2px solid transparent;
+    transition: all .15s;
+  }
+  .icon-card:active { transform: scale(.96); }
+  .icon-card.active {
+    border-color: #0a4a4a;
+    box-shadow: 0 2px 10px rgba(10,74,74,.15);
+  }
+  .icon-emoji { font-size: 26px; line-height: 1; margin-bottom: 6px; }
+  .icon-name { font-size: 12px; color: #444; font-weight: 500; }
+  .icon-card.active .icon-name { color: #0a4a4a; font-weight: 700; }
+
+  /* ── 分类内容 ── */
+  .cat-content { display: none; padding: 16px 16px 0; }
+  .cat-content.active { display: block; }
+
+  .sec-header {
+    display: flex; align-items: center; margin-bottom: 12px; margin-top: 4px;
+  }
+  .sec-bar { width: 4px; height: 18px; background: #0a4a4a; border-radius: 2px; margin-right: 8px; }
+  .sec-title { font-size: 16px; font-weight: 700; color: #1a1a2e; }
+  .sec-emoji { font-size: 18px; margin-right: 6px; }
+
+  /* 子系统小标题 */
+  .sub-title {
+    font-size: 13px; color: #888; font-weight: 600;
+    margin: 16px 0 8px; padding-left: 14px;
+    border-left: 3px solid #e0e0e0;
+  }
+
+  /* ── 症状卡片 ── */
+  .sym-card {
+    background: #fff; border-radius: 12px;
+    margin-bottom: 8px; box-shadow: 0 1px 6px rgba(0,0,0,.05);
+    overflow: hidden; cursor: pointer; transition: box-shadow .15s;
+  }
+  .sym-card:active { box-shadow: 0 2px 12px rgba(0,0,0,.1); }
+
+  .sym-header {
+    display: flex; align-items: center; padding: 12px 14px;
+    gap: 10px;
+  }
+  .sym-dot {
+    width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
+    background: #0a4a4a;
+  }
+  .sym-card.urgent .sym-dot { background: #e53935; }
+  .sym-card.urgent .sym-header { background: #fffbf5; }
+  .sym-text { flex: 1; font-size: 14px; line-height: 1.5; color: #333; }
+  .sym-card.urgent .sym-text { font-weight: 600; }
+
+  .sym-arrow {
+    flex-shrink: 0; width: 22px; height: 22px;
+    background: #f4f6fb; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10px; color: #999; transition: transform .25s;
+  }
+
+  .sym-body {
+    max-height: 0; overflow: hidden;
+    transition: max-height .3s ease, padding .3s ease;
+    background: #f9faff; border-top: 1px solid #eef0f8;
+  }
+  .sym-card.expanded .sym-body { max-height: 120px; }
+  .sym-card.expanded .sym-arrow { transform: rotate(180deg); background: #0a4a4a; color: #fff; }
+
+  .sym-body-inner {
+    padding: 12px 14px 12px 32px; display: flex; flex-direction: column; gap: 4px;
+  }
+  .sym-dept-label { font-size: 11px; color: #999; letter-spacing: .5px; }
+  .sym-dept {
+    font-size: 14px; font-weight: 700; color: #0a4a4a;
+    line-height: 1.5;
+  }
+  .sym-card.urgent .sym-dept { color: #c62828; }
+  .sym-badge {
+    display: inline-block; background: #e3ecfd; color: #0a4a4a;
+    border-radius: 6px; padding: 2px 8px; font-size: 11px; font-weight: 600;
+    margin-top: 4px; align-self: flex-start;
+  }
+  .sym-card.urgent .sym-badge { background: #fdecea; color: #c62828; }
+
+  /* 免责声明 */
+  .disclaimer {
+    margin: 0 16px 14px;
+    background: #f9f9f9; border-radius: 10px;
+    padding: 12px 14px; font-size: 12px; color: #999; line-height: 1.7;
+  }
+  .disclaimer strong { color: #e53935; }
+
+  /* 底部 */
+  .footer {
+    text-align: center; padding: 20px 20px 40px;
+    font-size: 12px; color: #bbb; line-height: 1.9;
+  }
+  .footer strong { color: #0a4a4a; }
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<div class="header">
+  <div class="header-brand">人体维修指南</div>
+  <div class="header-title">症状自查</div>
+  <div class="header-sub">选择身体系统 · 查找症状 · 找对科室</div>
+</div>
+
+<!-- 搜索 -->
+<div class="search-wrap">
+  <span class="search-icon">🔍</span>
+  <input class="search-box" type="text" id="searchInput" placeholder="输入症状关键词，如"胸痛""头晕""腹痛"…" oninput="doSearch(this.value)">
+</div>
+<div class="search-results" id="searchResults"></div>
+
+<!-- 警告条 -->
+<div class="warn-bar">
+  ⚠️ 本页面仅供参考，不能替代医生诊断。如症状持续或加重，请及时就医。紧急情况请立即拨打 <strong>120</strong>。
+</div>
+
+<!-- 图标网格 -->
+<div class="grid-label">按系统查询</div>
+<div class="icon-grid" id="iconGrid"></div>
+
+<!-- ===== 1. 心血管系统 ===== -->
+<div class="cat-content active" id="cat-cv">
+  <div class="sec-header"><div class="sec-bar"></div><span class="sec-emoji">❤️</span><div class="sec-title">心血管系统</div></div>
+  <div class="sym-card urgent" onclick="toggleCard(this)">
+    <div class="sym-header"><div class="sym-dot"></div><div class="sym-text">胸骨后压榨样疼痛，向左肩放射，出冷汗</div><div class="sym-arrow">▾</div></div>
+    <div class="sym-body"><div class="sym-body-inner"><div class="sym-dept-label">建议科室</div><div class="sym-dept">急诊科 / 心内科（心绞痛/心梗）</div><div class="sym-badge">⚡ 急诊</div></div></div>
+  </div>
+  <div class="sym-card urgent" onclick="toggleCard(this)">
+    <div class="sym-header"><div class="sym-dot"></div><div class="sym-text">胸痛 + 呼吸困难 + 咳血</div><div class="sym-arrow">▾</div></div>
+    <div class="sym-body"><div class="sym-body-inner"><div class="sym-dept-label">建议科室</div><div class="sym-dept">急诊科 / 呼吸科 / 血管外科</div><div class="sym-badge">⚡ 急诊</div></div></div>
+  </div>
+  <div class="sym-card" onclick="toggleCard(this)">
+    <div class="sym-header"><div class="sym-dot"></div><div class="sym-text">运动后胸闷，休息缓解</div><div class="sym-arrow">▾</div></div>
+    <div class="sym-body"><div class="sym-body-inner"><div class="sym-dept-label">建议科室</div><div class="sym-dept">心内科（冠心病排查）</div></div></div>
+  </div>
+  <div class="sym-card urgent" onclick="toggleCard(this)">
+    <div class="sym-header"><div class="sym-dot"></div><div class="sym-text">突然剧烈腰痛，变换姿势不缓解</div><div class="sym-arrow">▾</div></div>
+    <div class="sym-body"><div class="sym-body-inner"><div class="sym-dept-label">建议科室</div><div class="sym-dept">急诊科（主动脉夹层/肾结石）</div><div class="sym-badge">⚡ 急诊</div></div></div>
+  </div>
+  <div class="sym-card" onclick="toggleCard(this)">
+    <div class="sym-header"><div class="sym-dot"></div><div class="sym-text">站起来眼前发黑</div><div class="sym-arrow">▾</div></div>
+    <div class="sym-body"><div class="sym-body-inner"><div class="sym-dept-label">建议科室</div><div class="sym-dept">心内科（体位性低血压）</div></div></div>
+  </div>
+  <div class="sym-card" onclick="toggleCard(this)">
+    <div class="sym-header"><div class="sym-dot"></div><div class="sym-text">高血压（头晕头胀）</div><div class="sym-arrow">▾</div></div>
+    <div class="sym-body"><div class="sym-body-inner"><div class="sym-dept-label">建议科室</div><div class="sym-dept">心内科</div></div></div>
+  </div>
+</div>
+
+<!-- ===== 2. 呼吸系统 ===== -->
+<div class="cat-content" id="cat-resp">
+  <div class="sec-header"><div class="sec-bar"></div><span class="sec-emoji">🫁</span><div class="sec-title">呼吸系统</div></div>
+  <div class="sym-card" onclick="toggleCard(this)">
+    <div class="sym-header"><div class="sym-dot"></div><div class="sym-text">咳嗽 + 咳痰 + 发烧</div><div class="sym-arrow">▾</div></div>
+    <div class="sym-body"><div class="sym-body-inner"><div class="sym-dept-label">建议科室</div><div class="sym-dept">呼吸科 / 感染科</div></div></div>
+  </div>
+  <div class="sym-card urgent" onclick="toggleCard(this)">
+    <div class="sym-header"><div class="sym-dot"></div><div class="sym-text">突发呼吸困难 / 气喘</div><div class="sym-arrow">▾</div></div>
+    <div class="sym-body"><div class="sym-body-inner"><div class="sym-dept-label">建议科室</div><div class="sym-dept">急诊科 / 呼吸科</div><div class="sym-badge">⚡ 急诊</div></div></div>
+  </div>
+  <div class="sym-card" onclick="toggleCard(this)">
+    <div class="sym-header"><div class="sym-dot"></div><div class="sym-text">长期慢性咳嗽（>8周）</div><div class="sym-arrow">▾</div></div>
+    <div class="sym-body"><div class="sym-body-inner"><div class="sym-dept-label">建议科室</div><div class="sym-dept">呼吸科</div></div></div>
+  </div>
+  <div class="sym-card urgent" onclick="toggleCard(this)">
+    <div class="sym-header"><div class="sym-dot"></div><div class="sym-text">咳血</div><div class="sym-arrow">▾</div></div>
+    <div class="sym-body"><div class="sym-body-inner"><div class="sym-dept-label">建议科室</div><div class="sym-dept">急诊科 / 呼吸科 / 胸外科</div><div class="sym-badge">⚡ 急诊</div></div></div>
+  </div>
+  <div class="sym-card urgent" onclick="toggleCard(this)">
+    <div class="sym-header"><div class="sym-dot"></div><div class="sym-text">胸痛 + 呼吸困难</div><div class="sym-arrow">▾</div></div>
+    <div class="sym-body"><div class="sym-body-inner"><div class="sym-dept-label">建议科室</div><div class="sym-dept">急诊科 / 呼吸科</div><div class="sym-badge">⚡ 急诊</div></div></div>
+  </div>
+  <div class="sym-card" onclick="toggleCard(this)">
+    <div class="sym-header"><div class="sym-dot"></div><div class="sym-text">胸痛 + 咳嗽 + 发烧</div><div class="sym-arrow">▾</div></div>
+    <div class="sym-body"><div class="sym-body-inner"><div class="sym-dept-label">建议科室</div><div class="sym-dept">呼吸科</div></div></div>
+  </div>
+  <div class="sym-card" onclick="toggleCard(this)">
+    <div class="sym-header"><div class="sym-dot"></div><div class="sym-text">头痛 + 鼻塞流涕</div><div class="sym-arrow">▾</div></div>
+    <div class="sym-body"><div class="sym-body-inner"><div class="sym-dept-label">建议科室</div><div class="sym-dept">耳鼻喉科（鼻窦炎）</div></div></div>
+  </div>
+</div>
+
+<!-- ===== 3. 消化系统 ===== -->
+<div class="cat-content" id="cat-gi">
+  <div class="sec-header"><div class="sec-bar"></div><span class="sec-emoji">🫃</span><div class="sec-title">消化系统</div></div>
+  <div class="sym-card" onclick="toggleCard(this)">
+    <div class="sym-header"><div class="sym-dot"></div><div class="sym-text">右上腹痛 + 油腻餐后加重</div><div class="sym-arrow">▾</div></div>
+    <div class="sym-body"><div class="sym-body-inner"><div class="sym-dept-label">建议科室</div><div class="sym-dept">肝胆外科 / 消化内科（胆囊问题）</div></div></div>
+  </div>
+  <div class="sym-card urgent" onclick="toggleCard(this)">
+    <div class="sym-header"><div class="sym-dot"></div><div class="sym-text">右下腹痛，按压后猛松手剧痛</div><div class="sym-arrow">▾</div></div>
+    <div class="sym-body"><div class="sym-body-inner"><div class="sym-dept-label">建议科室</div><div class="sym-dept">急诊科 / 普外科（阑尾炎）</div><div class="sym-badge">⚡ 急诊</div></div></div>
+  </div>
+  <div class="sym-card urgent" onclick="toggleCard(this)">
+    <div class="sym-header"><div class="sym-dot"></div><div class="sym-text">上腹痛 + 黑便/呕血</div><div class="sym-arrow">▾</div></div>
+    <div class="sym-body"><div class="sym-body-inner"><div class="sym-dept-label">建议科室</div><div class="sym-dept">消化内科（胃溃疡/出血）</div><div class="sym-badge">⚡ 急诊</div></div></div>
+  </div>
+  <div class="sym-card urgent" onclick="toggleCard(this)">
+    <div class="sym-header"><div class="sym-dot"></div><div class="sym-text">全腹痛像木板一样硬</div><div class="sym-arrow">▾</div></div>
+    <div class="sym-body"><div class="sym-body-inner"><div class="sym-dept-label">建议科室</div><div class="sym-dept">急诊科（急腹症）</div><div class="sym-badge">⚡ 急诊</div></div></div>
+  </div>
+  <div class="sym-card urgent" onclick="toggleCard(this)">
+    <div class="sym-header"><div class="sym-dot"></div><div class="sym-text">腹痛 + 呕吐 + 不放屁不排便</div><div class="sym-arrow">▾</div></div>
+    <div class="sym-body"><div class="sym-body-inner"><div class="sym-dept-label">建议科室</div><div class="sym-dept">急诊科 / 普外科（肠梗阻）</div><div class="sym-badge">⚡ 急诊</div></div></div>
+  </div>
+  <div class="sym-card" onclick="toggleCard(this)">
+    <div class="sym-header"><div class="sym-dot"></div><div class="sym-text">胸痛 + 烧心感 + 反酸</div><div class="sym-arrow">▾</div></div>
+    <div class="sym-body"><div class="sym-body-inner"><div class="sym-dept-label">建议科室</div><div class="sym-dept">消化内科（胃食管反流）</div></div></div>
+  </div>
+  <div class="sym-card" onclick="toggleCard(this)">
+    <div class="sym-header"><div class="sym-dot"></div><div class="sym-text">皮肤黄染（眼睛也黄）</div><div class="sym-arrow">▾</div></div>
+    <div class="sym-body"><div class="sym-body-inner"><div class="sym-dept-label">建议科室</div><div class="sym-dept">消化内科 / 肝胆外科</div></div></div>
+  </div>
+  <div class="sub-title">口腔</div>
+  <div class="sym-card" onclick="toggleCard(this)">
+    <div class="sym-header"><div class="sym-dot"></div><div class="sym-text">牙痛 / 牙龈肿痛</div><div class="sym-arrow">▾</div></div>
+    <div class="sym-body"><div class="sym-body-inner"><div class="sym-dept-label">建议科室</div><div class="sym-dept">口腔科</div></div></div>
+  </div>
+  <div class="sym-card" onclick="toggleCard(this)">
+    <div class="sym-header"><div class="sym-dot"></div><div class="sym-text">口腔溃疡反复发作</div><div class="sym-arrow">▾</div></div>
+    <div class="sym-body"><div class="sym-body-inner"><div class="sym-dept-label">建议科室</div><div class="sym-dept">口腔科 / 风湿免疫科</div></div></div>
+  </div>
+  <div class="sym-card" onclick="toggleCard(this)">
+    <div class="sym-header"><div class="sym-dot"></div><div class="sym-text">口臭 + 消化不良</div><div class="sym-arrow">▾</div></div>
+    <div class="sym-body"><div class="sym-body-inner"><div class="sym-dept-label">建议科室</div><div class="sym-dept">消化内科 / 口腔科</div></div></div>
+  </div>
+</div>
+
+<!-- ===== 4. 神经系统 ===== -->
+<div class="cat-content" id="cat-neuro">
+  <div class="sec-header"><div class="sec-bar"></div><span class="sec-emoji">🧠</span><div class="sec-title">神经系统</div></div>
+  <div class="sub-title">头痛</div>
+  <div class="sym-card urgent" onclick="toggleCard(this)">
+    <div class="sym-header"><div class="sym-dot"></div><div class="sym-text">突然剧烈头痛，像被雷劈</div><div class="sym-arrow">▾</div></div>
+    <div class="sym-body"><div class="sym-body-inner"><div class="sym-dept-label">建议科室</div><div class="sym-dept">急诊科 / 神经内科</div><div class="sym-badge">⚡ 急诊</div></div></div>
+  </div>
+  <div class="sym-card" onclick="toggleCard(this)">
+    <div class="sym-header"><div class="sym-dot"></div><div class="sym-text">一侧搏动性头痛，怕光怕声</div><div class="sym-arrow">▾</div></div>
+    <div class="sym-body"><div class="sym-body-inner"><div class="sym-dept-label">建议科室</div><div class="sym-dept">神经内科（偏头痛）</div></div></div>
+  </div>
+  <div class="sym-card urgent" onclick="toggleCard(this)">
+    <div class="sym-header"><div class="sym-dot"></div><div class="sym-text">头痛 + 脖子僵硬 + 发烧</div><div class="sym-arrow">▾</div></div>
+    <div class="sym-body"><div class="sym-body-inner"><div class="sym-dept-label">建议科室</div><div class="sym-dept">急诊科 / 感染科</div><div class="sym-badge">⚡ 急诊</div></div></div>
+  </div>
+  <div class="sym-card urgent" onclick="toggleCard(this)">
+    <div class="sym-header"><div class="sym-dot"></div><div class="sym-text">头痛 + 视力模糊 + 眼痛 + 恶心</div><div class="sym-arrow">▾</div></div>
+    <div class="sym-body"><div class="sym-body-inner"><div class="sym-dept-label">建议科室</div><div class="sym-dept">眼科急诊 / 神经内科（急性青光眼？）</div><div class="sym-badge">⚡ 急诊</div></div></div>
+  </div>
+  <div class="sym-card" onclick="toggleCard(this)">
+    <div class="sym-header"><div class="sym-dot"></div><div class="sym-text">紧张后或劳累后头痛</div><div class="sym-arrow">▾</div></div>
+    <div class="sym-body"><div class="sym-body-inner"><div class="sym-dept-label">建议科室</div><div class="sym-dept">神经内科（紧张性头痛）</div></div></div>
+  </div>
+  <div class="sym-card" onclick="toggleCard(this)">
+    <div class="sym-header"><div class="sym-dot"></div><div class="sym-text">头部外伤后头痛</div><div class="sym-arrow">▾</div></div>
+    <div class="sym-body"><div class="sym-body-inner"><div class="sym-dept-label">建议科室</div><div class="sym-dept">神经外科</div></div></div>
+  </div>
+  <div class="sub-title">头晕 / 眩晕</div>
+  <div class="sym-card" onclick="toggleCard(this)">
+    <div class="sym-header"><div class="sym-dot"></div><div class="sym-text">天旋地转，改变头位加重</div><div class="sym-arrow">▾</div></div>
+    <div class="sym-body"><div class="sym-body-inner"><div class="sym-dept-label">建议科室</div><div class="sym-dept">耳鼻喉科（耳石症）</div></div></div>
+  </div>
+  <div class="sym-card" onclick="toggleCard(this)">
+    <div class="sym-header"><div class="sym-dot"></div><div class="sym-text">头晕 + 耳鸣 + 听力下降</div><div class="sym-arrow">▾</div></div>
+    <div class="sym-body"><div class="sym-body-inner"><div class="sym-dept-label">建议科室</div><div class="sym-dept">耳鼻喉科</div></div></div>
+  </div>
+  <div class="sym-card urgent" onclick="toggleCard(this)">
+    <div class="sym-header"><div class="sym-dot"></div><div class="sym-text">头晕 + 手脚麻木 + 口齿不清</div><div class="sym-arrow">▾</div></div>
+    <div class="sym-body"><div class="sym-body-inner"><div class="sym-dept-label">建议科室</div><div class="sym-dept">急诊科 / 神经内科（脑卒中）</div><div class="sym-badge">⚡ 急诊</div></div></div>
+  </div>
+  <div class="sym-card" onclick="toggleCard(this)">
+    <div class="sym-header"><div class="sym-dot"></div><div class="sym-text">持续性头昏沉 + 贫血貌</div><div class="sym-arrow">▾</div></div>
+    <div class="sym-body"><div class="sym-body-inner"><div class="sym-dept-label">建议科室</div><div class="sym-dept">血液科</div></div></div>
+  </div>
+  <div class="sub-title">神经 / 精神</div>
+  <div class="sym-card" onclick="toggleCard(this)">
+    <div class="sym-header"><div class="sym-dot"></div><div class="sym-text">手脚麻木 / 无力</div><div class="sym-arrow">▾</div></div>
+    <div class="sym-body"><div class="sym-body-inner"><div class="sym-dept-label">建议科室</div><div class="sym-dept">神经内科</div></div></div>
+  </div>
+  <div class="sym-card urgent" onclick="toggleCard(this)">
+    <div class="sym-header"><div class="sym-dot"></div><div class="sym-text">抽搐 / 癫痫发作</div><div class="sym-arrow">▾</div></div>
+    <div class="sym-body"><div class="sym-body-inner"><div class="sym-dept-label">建议科室</div><div class="sym-dept">神经内科 / 急诊科</div><div class="sym-badge">⚡ 急诊</div></div></div>
+  </div>
+  <div class="sym-card" onclick="toggleCard(this)">
+    <div class="sym-header"><div class="sym-dot"></div><div class="sym-text">记忆力下降 / 痴呆</div><div class="sym-arrow">▾</div></div>
+    <div class="sym-body"><div class="sym-body-inner"><div class="sym-dept-label">建议科室</div><div class="sym-dept">神经内科</div></div></div>
+  </div>
+  <div class="sym-card" onclick="toggleCard(this)">
+    <div class="sym-header"><div class="sym-dot"></div><div class="sym-text">焦虑 / 抑郁 / 失眠</div><div class="sym-arrow">▾</div></div>
+    <div class="sym-body"><div class="sym-body-inner"><div class="sym-dept-label">建议科室</div><div class="sym-dept">精神科 / 心理科</div></div></div>
+  </div>
+  <div class="sym-card" onclick="toggleCard(this)">
+    <div class="sym-header"><div class="sym-dot"></div><div class="sym-text">手抖（静止时明显）</div><div class="sym-arrow">▾</div></div>
+    <div class="sym-body"><div class="sym-body-inner"><div class="sym-dept-label">建议科室</div><div class="sym-dept">神经内科</div></div></div>
+  </div>
+  <div class="sym-card" onclick="toggleCard(this)">
+    <div class="sym-header"><div class="sym-dot"></div><div class="sym-text">复视（看东西重影）</div><div class="sym-arrow">▾</div></div>
+    <div class="sym-body"><div class="sym-body-inner"><div class="sym-dept-label">建议科室</div><div class="sym-dept">神经内科 / 眼科</div></div></div>
+  </div>
+</div>
+
+<!-- ===== 5. 泌尿系统 ===== -->
+<div class="cat-content" id="cat-uro">
+  <div class="sec-header"><div class="sec-bar"></div><span class="sec-emoji">🚽</span><div class="sec-title">泌尿系统</div></div>
+  <div class="sym-card" onclick="toggleCard(this)">
+    <div class="sym-header"><div class="sym-dot"></div><div class="sym-text">尿频尿急尿痛 + 血尿</div><div class="sym-arrow">▾</div></div>
+    <div class="sym-body"><div class="sym-body-inner"><div class="sym-dept-label">建议科室</div><div class="sym-dept">泌尿外科 / 肾内科</div></div></div>
+  </div>
+  <div class="sym-card" onclick="toggleCard(this)">
+    <div class="sym-header"><div class="sym-dot"></div><div class="sym-text">腰痛向腹股沟放射 + 血尿</div><div class="sym-arrow">▾</div></div>
+    <div class="sym-body"><div class="sym-body-inner"><div class="sym-dept-label">建议科室</div><div class="sym-dept">泌尿外科（肾结石）</div></div></div>
+  </div>
+  <div class="sym-card" onclick="toggleCard(this)">
+    <div class="sym-header"><div class="sym-dot"></div><div class="sym-text">尿少 / 水肿</div><div class="sym-arrow">▾</div></div>
+    <div class="sym-body"><div class="sym-body-inner"><div class="sym-dept-label">建议科室</div><div class="sym-dept">肾内科</div></div></div>
+  </div>
+  <div class="sym-card" onclick="toggleCard(this)">
+    <div class="sym-header"><div class="sym-dot"></div><div class="sym-text">夜尿增多</div><div class="sym-arrow">▾</div></div>
+    <div class="sym-body"><div class="sym-body-inner"><div class="sym-dept-label">建议科室</div><div class="sym-dept">泌尿外科 / 肾内科</div></div></div>
+  </div>
+  <div class="sym-card" onclick="toggleCard(this)">
+    <div class="sym-header"><div class="sym-dot"></div><div class="sym-text">腰痛 + 发烧 + 尿频尿痛</div><div class="sym-arrow">▾</div></div>
+    <div class="sym-body"><div class="sym-body-inner"><div class="sym-dept-label">建议科室</div><div class="sym-dept">泌尿外科 / 肾内科</div></div></div>
+  </div>
+</div>
+
+<!-- ===== 6. 骨骼肌肉系统 ===== -->
+<div class="cat-content" id="cat-msk">
+  <div class="sec-header"><div class="sec-bar"></div><span class="sec-emoji">🦴</span><div class="sec-title">骨骼肌肉系统</div></div>
+  <div class="sub-title">腰背痛</div>
+  <div class="sym-card" onclick="toggleCard(this)">
+    <div class="sym-header"><div class="sym-dot"></div><div class="sym-text">腰痛 + 腿部放射痛/麻木</div><div class="sym-arrow">▾</div></div>
+    <div class="sym-body"><div class="sym-body-inner"><div class="sym-dept-label">建议科室</div><div class="sym-dept">骨科 / 康复科（腰椎间盘突出）</div></div></div>
+  </div>
+  <div class="sym-card" onclick="toggleCard(this)">
+    <div class="sym-header"><div class="sym-dot"></div><div class="sym-text">腰痛 + 晨僵</div><div class="sym-arrow">▾</div></div>
+    <div class="sym-body"><div class="sym-body-inner"><div class="sym-dept-label">建议科室</div><div class="sym-dept">风湿免疫科</div></div></div>
+  </div>
+  <div class="sym-card" onclick="toggleCard(this)">
+    <div class="sym-header"><div class="sym-dot"></div><div class="sym-text">胸口固定位置按压痛</div><div class="sym-arrow">▾</div></div>
+    <div class="sym-body"><div class="sym-body-inner"><div class="sym-dept-label">建议科室</div><div class="sym-dept">骨科 / 疼痛科（肋软骨炎）</div></div></div>
+  </div>
+  <div class="sub-title">关节 / 骨骼</div>
+  <div class="sym-card" onclick="toggleCard(this)">
+    <div class="sym-header"><div class="sym-dot"></div><div class="sym-text">关节红肿热痛</div><div class="sym-arrow">▾</div></div>
+    <div class="sym-body"><div class="sym-body-inner"><div class="sym-dept-label">建议科室</div><div class="sym-dept">风湿免疫科 / 骨科</div></div></div>
+  </div>
+  <div class="sym-card" onclick="toggleCard(this)">
+    <div class="sym-header"><div class="sym-dot"></div><div class="sym-text">关节僵硬 + 晨僵 >30分钟</div><div class="sym-arrow">▾</div></div>
+    <div class="sym-body"><div class="sym-body-inner"><div class="sym-dept-label">建议科室</div><div class="sym-dept">风湿免疫科</div></div></div>
+  </div>
+  <div class="sym-card urgent" onclick="toggleCard(this)">
+    <div class="sym-header"><div class="sym-dot"></div><div class="sym-text">骨折 / 外伤</div><div class="sym-arrow">▾</div></div>
+    <div class="sym-body"><div class="sym-body-inner"><div class="sym-dept-label">建议科室</div><div class="sym-dept">骨科 / 急诊外科</div><div class="sym-badge">⚡ 急诊</div></div></div>
+  </div>
+  <div class="sym-card" onclick="toggleCard(this)">
+    <div class="sym-header"><div class="sym-dot"></div><div class="sym-text">骨质疏松 / 易骨折</div><div class="sym-arrow">▾</div></div>
+    <div class="sym-body"><div class="sym-body-inner"><div class="sym-dept-label">建议科室</div><div class="sym-dept">骨科 / 内分泌科</div></div></div>
+  </div>
+</div>
+
+<!-- ===== 7. 内分泌系统 ===== -->
+<div class="cat-content" id="cat-endo">
+  <div class="sec-header"><div class="sec-bar"></div><span class="sec-emoji">🧬</span><div class="sec-title">内分泌系统</div></div>
+  <div class="sym-card" onclick="toggleCard(this)">
+    <div class="sym-header"><div class="sym-dot"></div><div class="sym-text">多饮多食多尿 + 消瘦</div><div class="sym-arrow">▾</div></div>
+    <div class="sym-body"><div class="sym-body-inner"><div class="sym-dept-label">建议科室</div><div class="sym-dept">内分泌科（糖尿病筛查）</div></div></div>
+  </div>
+  <div class="sym-card" onclick="toggleCard(this)">
+    <div class="sym-header"><div class="sym-dot"></div><div class="sym-text">怕热多汗手抖 + 消瘦</div><div class="sym-arrow">▾</div></div>
+    <div class="sym-body"><div class="sym-body-inner"><div class="sym-dept-label">建议科室</div><div class="sym-dept">内分泌科（甲亢可能）</div></div></div>
+  </div>
+  <div class="sym-card" onclick="toggleCard(this)">
+    <div class="sym-header"><div class="sym-dot"></div><div class="sym-text">甲状腺肿大 / 结节</div><div class="sym-arrow">▾</div></div>
+    <div class="sym-body"><div class="sym-body-inner"><div class="sym-dept-label">建议科室</div><div class="sym-dept">内分泌科 / 甲状腺外科</div></div></div>
+  </div>
+</div>
+
+<!-- ===== 8. 皮肤五官及其他 ===== -->
+<div class="cat-content" id="cat-other">
+  <div class="sec-header"><div class="sec-bar"></div><span class="sec-emoji">🧴</span><div class="sec-title">皮肤五官及其他</div></div>
+  <div class="sub-title">皮肤</div>
+  <div class="sym-card" onclick="toggleCard(this)">
+    <div class="sym-header"><div class="sym-dot"></div><div class="sym-text">皮疹 / 湿疹 / 痤疮 / 脱发</div><div class="sym-arrow">▾</div></div>
+    <div class="sym-body"><div class="sym-body-inner"><div class="sym-dept-label">建议科室</div><div class="sym-dept">皮肤科</div></div></div>
+  </div>
+  <div class="sym-card" onclick="toggleCard(this)">
+    <div class="sym-header"><div class="sym-dot"></div><div class="sym-text">皮肤红疹 + 关节痛</div><div class="sym-arrow">▾</div></div>
+    <div class="sym-body"><div class="sym-body-inner"><div class="sym-dept-label">建议科室</div><div class="sym-dept">风湿免疫科</div></div></div>
+  </div>
+  <div class="sym-card urgent" onclick="toggleCard(this)">
+    <div class="sym-header"><div class="sym-dot"></div><div class="sym-text">皮肤瘀斑 + 牙龈出血</div><div class="sym-arrow">▾</div></div>
+    <div class="sym-body"><div class="sym-body-inner"><div class="sym-dept-label">建议科室</div><div class="sym-dept">血液科</div><div class="sym-badge">⚡ 急诊</div></div></div>
+  </div>
+  <div class="sym-card" onclick="toggleCard(this)">
+    <div class="sym-header"><div class="sym-dot"></div><div class="sym-text">皮疹 + 发烧</div><div class="sym-arrow">▾</div></div>
+    <div class="sym-body"><div class="sym-body-inner"><div class="sym-dept-label">建议科室</div><div class="sym-dept">感染科 / 皮肤科</div></div></div>
+  </div>
+  <div class="sub-title">眼部</div>
+  <div class="sym-card" onclick="toggleCard(this)">
+    <div class="sym-header"><div class="sym-dot"></div><div class="sym-text">视力下降 / 视物模糊</div><div class="sym-arrow">▾</div></div>
+    <div class="sym-body"><div class="sym-body-inner"><div class="sym-dept-label">建议科室</div><div class="sym-dept">眼科</div></div></div>
+  </div>
+  <div class="sym-card" onclick="toggleCard(this)">
+    <div class="sym-header"><div class="sym-dot"></div><div class="sym-text">眼红 / 眼痛 / 分泌物多</div><div class="sym-arrow">▾</div></div>
+    <div class="sym-body"><div class="sym-body-inner"><div class="sym-dept-label">建议科室</div><div class="sym-dept">眼科</div></div></div>
+  </div>
+  <div class="sym-card urgent" onclick="toggleCard(this)">
+    <div class="sym-header"><div class="sym-dot"></div><div class="sym-text">突然视物遮挡 / 闪光感</div><div class="sym-arrow">▾</div></div>
+    <div class="sym-body"><div class="sym-body-inner"><div class="sym-dept-label">建议科室</div><div class="sym-dept">眼科急诊（视网膜问题）</div><div class="sym-badge">⚡ 急诊</div></div></div>
+  </div>
+  <div class="sub-title">女性专属</div>
+  <div class="sym-card" onclick="toggleCard(this)">
+    <div class="sym-header"><div class="sym-dot"></div><div class="sym-text">月经不调 / 痛经</div><div class="sym-arrow">▾</div></div>
+    <div class="sym-body"><div class="sym-body-inner"><div class="sym-dept-label">建议科室</div><div class="sym-dept">妇科</div></div></div>
+  </div>
+  <div class="sym-card urgent" onclick="toggleCard(this)">
+    <div class="sym-header"><div class="sym-dot"></div><div class="sym-text">阴道异常出血</div><div class="sym-arrow">▾</div></div>
+    <div class="sym-body"><div class="sym-body-inner"><div class="sym-dept-label">建议科室</div><div class="sym-dept">妇科</div><div class="sym-badge">⚡ 急诊</div></div></div>
+  </div>
+  <div class="sym-card urgent" onclick="toggleCard(this)">
+    <div class="sym-header"><div class="sym-dot"></div><div class="sym-text">剧烈腹痛 + 停经（女性）</div><div class="sym-arrow">▾</div></div>
+    <div class="sym-body"><div class="sym-body-inner"><div class="sym-dept-label">建议科室</div><div class="sym-dept">急诊科 / 妇科（宫外孕？）</div><div class="sym-badge">⚡ 急诊</div></div></div>
+  </div>
+  <div class="sym-card" onclick="toggleCard(this)">
+    <div class="sym-header"><div class="sym-dot"></div><div class="sym-text">乳房肿块 / 疼痛 / 乳头溢液</div><div class="sym-arrow">▾</div></div>
+    <div class="sym-body"><div class="sym-body-inner"><div class="sym-dept-label">建议科室</div><div class="sym-dept">乳腺外科 / 妇科</div></div></div>
+  </div>
+  <div class="sym-card" onclick="toggleCard(this)">
+    <div class="sym-header"><div class="sym-dot"></div><div class="sym-text">备孕 / 孕前检查</div><div class="sym-arrow">▾</div></div>
+    <div class="sym-body"><div class="sym-body-inner"><div class="sym-dept-label">建议科室</div><div class="sym-dept">妇科 / 生殖医学科</div></div></div>
+  </div>
+  <div class="sym-card urgent" onclick="toggleCard(this)">
+    <div class="sym-header"><div class="sym-dot"></div><div class="sym-text">孕期任何异常</div><div class="sym-arrow">▾</div></div>
+    <div class="sym-body"><div class="sym-body-inner"><div class="sym-dept-label">建议科室</div><div class="sym-dept">产科</div><div class="sym-badge">⚡ 急诊</div></div></div>
+  </div>
+  <div class="sub-title">儿童（14岁以下）</div>
+  <div class="sym-card" onclick="toggleCard(this)">
+    <div class="sym-header"><div class="sym-dot"></div><div class="sym-text">发烧 / 咳嗽 / 拉肚子</div><div class="sym-arrow">▾</div></div>
+    <div class="sym-body"><div class="sym-body-inner"><div class="sym-dept-label">建议科室</div><div class="sym-dept">儿科</div></div></div>
+  </div>
+  <div class="sym-card" onclick="toggleCard(this)">
+    <div class="sym-header"><div class="sym-dot"></div><div class="sym-text">不长个子 / 性早熟</div><div class="sym-arrow">▾</div></div>
+    <div class="sym-body"><div class="sym-body-inner"><div class="sym-dept-label">建议科室</div><div class="sym-dept">儿科 / 内分泌科</div></div></div>
+  </div>
+  <div class="sym-card" onclick="toggleCard(this)">
+    <div class="sym-header"><div class="sym-dot"></div><div class="sym-text">注意力不集中 / 多动 / 学习困难</div><div class="sym-arrow">▾</div></div>
+    <div class="sym-body"><div class="sym-body-inner"><div class="sym-dept-label">建议科室</div><div class="sym-dept">儿科 / 儿童保健科 / 心理科</div></div></div>
+  </div>
+  <div class="sym-card urgent" onclick="toggleCard(this)">
+    <div class="sym-header"><div class="sym-dot"></div><div class="sym-text">外伤 / 骨折</div><div class="sym-arrow">▾</div></div>
+    <div class="sym-body"><div class="sym-body-inner"><div class="sym-dept-label">建议科室</div><div class="sym-dept">小儿外科 / 骨科</div><div class="sym-badge">⚡ 急诊</div></div></div>
+  </div>
+</div>
+
+<!-- 免责声明 -->
+<div class="disclaimer">
+  📋 <strong>免责声明：</strong>本文为健康科普，不构成诊疗建议。具体病情请咨询医生。如有急危重症（胸痛、呼吸困难、意识障碍、大出血等），请立即拨打 <strong>120</strong> 或前往急诊科。<br>
+  参考来源：综合三甲医院门诊导诊指南
+</div>
+
+<!-- 底部 -->
+<div class="footer">
+  <strong>人体维修指南</strong><br>
+  <span style="color:#f5a623;font-size:11px">紧急情况请拨打 120</span>
+</div>
+
+<script>
+// 8大系统图标网格
+const cats = [
+  { id:'cv',    name:'心血管',   emoji:'❤️' },
+  { id:'resp',  name:'呼吸',     emoji:'🫁' },
+  { id:'gi',    name:'消化',     emoji:'🫃' },
+  { id:'neuro', name:'神经',     emoji:'🧠' },
+  { id:'uro',   name:'泌尿',     emoji:'🚽' },
+  { id:'msk',   name:'骨骼肌肉', emoji:'🦴' },
+  { id:'endo',  name:'内分泌',   emoji:'🧬' },
+  { id:'other', name:'皮肤五官', emoji:'🧴' },
+];
+
+// 渲染图标网格（8个，2行×4列）
+const grid = document.getElementById('iconGrid');
+grid.innerHTML = cats.map((c,i) =>
+  `<div class="icon-card ${i===0?'active':''}" data-id="${c.id}" onclick="showCat('${c.id}')">` +
+    `<div class="icon-emoji">${c.emoji}</div>` +
+    `<div class="icon-name">${c.name}</div>` +
+  `</div>`
+).join('');
+
+const iconCards = Array.from(document.querySelectorAll('.icon-card'));
+
+// 卡片展开/收起
+function toggleCard(card) {
+  card.classList.toggle('expanded');
+}
+
+// 切换分类
+function showCat(id) {
+  document.querySelectorAll('.cat-content').forEach(el => el.classList.remove('active'));
+  document.getElementById('cat-' + id).classList.add('active');
+  iconCards.forEach(c => c.classList.toggle('active', c.dataset.id === id));
+  document.querySelector('.cat-content.active').scrollIntoView({ behavior:'smooth', block:'start' });
+}
+
+// 搜索数据（全部症状，按8大系统映射）
+const data = [
+  // 心血管
+  { s:"胸骨后压榨样疼痛，向左肩放射，出冷汗", d:"急诊科 / 心内科（心绞痛/心梗）", cat:"cv", urg:true },
+  { s:"胸痛 + 呼吸困难 + 咳血", d:"急诊科 / 呼吸科 / 血管外科", cat:"cv", urg:true },
+  { s:"运动后胸闷，休息缓解", d:"心内科（冠心病排查）", cat:"cv" },
+  { s:"突然剧烈腰痛，变换姿势不缓解", d:"急诊科（主动脉夹层/肾结石）", cat:"cv", urg:true },
+  { s:"站起来眼前发黑", d:"心内科（体位性低血压）", cat:"cv" },
+  { s:"高血压（头晕头胀）", d:"心内科", cat:"cv" },
+  // 呼吸
+  { s:"咳嗽 + 咳痰 + 发烧", d:"呼吸科 / 感染科", cat:"resp" },
+  { s:"突发呼吸困难 / 气喘", d:"急诊科 / 呼吸科", cat:"resp", urg:true },
+  { s:"长期慢性咳嗽（>8周）", d:"呼吸科", cat:"resp" },
+  { s:"咳血", d:"急诊科 / 呼吸科 / 胸外科", cat:"resp", urg:true },
+  { s:"胸痛 + 呼吸困难", d:"急诊科 / 呼吸科", cat:"resp", urg:true },
+  { s:"胸痛 + 咳嗽 + 发烧", d:"呼吸科", cat:"resp" },
+  { s:"头痛 + 鼻塞流涕", d:"耳鼻喉科（鼻窦炎）", cat:"resp" },
+  // 消化
+  { s:"右上腹痛 + 油腻餐后加重", d:"肝胆外科 / 消化内科（胆囊问题）", cat:"gi" },
+  { s:"右下腹痛，按压后猛松手剧痛", d:"急诊科 / 普外科（阑尾炎）", cat:"gi", urg:true },
+  { s:"上腹痛 + 黑便/呕血", d:"消化内科（胃溃疡/出血）", cat:"gi", urg:true },
+  { s:"全腹痛像木板一样硬", d:"急诊科（急腹症）", cat:"gi", urg:true },
+  { s:"腹痛 + 呕吐 + 不放屁不排便", d:"急诊科 / 普外科（肠梗阻）", cat:"gi", urg:true },
+  { s:"胸痛 + 烧心感 + 反酸", d:"消化内科（胃食管反流）", cat:"gi" },
+  { s:"皮肤黄染（眼睛也黄）", d:"消化内科 / 肝胆外科", cat:"gi" },
+  { s:"牙痛 / 牙龈肿痛", d:"口腔科", cat:"gi" },
+  { s:"口腔溃疡反复发作", d:"口腔科 / 风湿免疫科", cat:"gi" },
+  { s:"口臭 + 消化不良", d:"消化内科 / 口腔科", cat:"gi" },
+  // 神经
+  { s:"突然剧烈头痛，像被雷劈", d:"急诊科 / 神经内科", cat:"neuro", urg:true },
+  { s:"一侧搏动性头痛，怕光怕声", d:"神经内科（偏头痛）", cat:"neuro" },
+  { s:"头痛 + 脖子僵硬 + 发烧", d:"急诊科 / 感染科", cat:"neuro", urg:true },
+  { s:"头痛 + 视力模糊 + 眼痛 + 恶心", d:"眼科急诊 / 神经内科", cat:"neuro", urg:true },
+  { s:"紧张后或劳累后头痛", d:"神经内科（紧张性头痛）", cat:"neuro" },
+  { s:"头部外伤后头痛", d:"神经外科", cat:"neuro" },
+  { s:"天旋地转，改变头位加重", d:"耳鼻喉科（耳石症）", cat:"neuro" },
+  { s:"头晕 + 耳鸣 + 听力下降", d:"耳鼻喉科", cat:"neuro" },
+  { s:"头晕 + 手脚麻木 + 口齿不清", d:"急诊科 / 神经内科（脑卒中）", cat:"neuro", urg:true },
+  { s:"持续性头昏沉 + 贫血貌", d:"血液科", cat:"neuro" },
+  { s:"手脚麻木 / 无力", d:"神经内科", cat:"neuro" },
+  { s:"抽搐 / 癫痫发作", d:"神经内科 / 急诊科", cat:"neuro", urg:true },
+  { s:"记忆力下降 / 痴呆", d:"神经内科", cat:"neuro" },
+  { s:"焦虑 / 抑郁 / 失眠", d:"精神科 / 心理科", cat:"neuro" },
+  { s:"手抖（静止时明显）", d:"神经内科", cat:"neuro" },
+  { s:"复视（看东西重影）", d:"神经内科 / 眼科", cat:"neuro" },
+  // 泌尿
+  { s:"尿频尿急尿痛 + 血尿", d:"泌尿外科 / 肾内科", cat:"uro" },
+  { s:"腰痛向腹股沟放射 + 血尿", d:"泌尿外科（肾结石）", cat:"uro" },
+  { s:"尿少 / 水肿", d:"肾内科", cat:"uro" },
+  { s:"夜尿增多", d:"泌尿外科 / 肾内科", cat:"uro" },
+  { s:"腰痛 + 发烧 + 尿频尿痛", d:"泌尿外科 / 肾内科", cat:"uro" },
+  // 骨骼肌肉
+  { s:"腰痛 + 腿部放射痛/麻木", d:"骨科 / 康复科（腰椎间盘突出）", cat:"msk" },
+  { s:"腰痛 + 晨僵", d:"风湿免疫科", cat:"msk" },
+  { s:"胸口固定位置按压痛", d:"骨科 / 疼痛科（肋软骨炎）", cat:"msk" },
+  { s:"关节红肿热痛", d:"风湿免疫科 / 骨科", cat:"msk" },
+  { s:"关节僵硬 + 晨僵 >30分钟", d:"风湿免疫科", cat:"msk" },
+  { s:"骨折 / 外伤", d:"骨科 / 急诊外科", cat:"msk", urg:true },
+  { s:"骨质疏松 / 易骨折", d:"骨科 / 内分泌科", cat:"msk" },
+  // 内分泌
+  { s:"多饮多食多尿 + 消瘦", d:"内分泌科（糖尿病筛查）", cat:"endo" },
+  { s:"怕热多汗手抖 + 消瘦", d:"内分泌科（甲亢可能）", cat:"endo" },
+  { s:"甲状腺肿大 / 结节", d:"内分泌科 / 甲状腺外科", cat:"endo" },
+  // 皮肤五官及其他
+  { s:"皮疹 / 湿疹 / 痤疮 / 脱发", d:"皮肤科", cat:"other" },
+  { s:"皮肤红疹 + 关节痛", d:"风湿免疫科", cat:"other" },
+  { s:"皮肤瘀斑 + 牙龈出血", d:"血液科", cat:"other", urg:true },
+  { s:"皮疹 + 发烧", d:"感染科 / 皮肤科", cat:"other" },
+  { s:"视力下降 / 视物模糊", d:"眼科", cat:"other" },
+  { s:"眼红 / 眼痛 / 分泌物多", d:"眼科", cat:"other" },
+  { s:"突然视物遮挡 / 闪光感", d:"眼科急诊（视网膜问题）", cat:"other", urg:true },
+  { s:"月经不调 / 痛经", d:"妇科", cat:"other" },
+  { s:"阴道异常出血", d:"妇科", cat:"other", urg:true },
+  { s:"剧烈腹痛 + 停经（女性）", d:"急诊科 / 妇科（宫外孕？）", cat:"other", urg:true },
+  { s:"乳房肿块 / 疼痛 / 乳头溢液", d:"乳腺外科 / 妇科", cat:"other" },
+  { s:"备孕 / 孕前检查", d:"妇科 / 生殖医学科", cat:"other" },
+  { s:"孕期任何异常", d:"产科", cat:"other", urg:true },
+  { s:"发烧 / 咳嗽 / 拉肚子", d:"儿科", cat:"other" },
+  { s:"不长个子 / 性早熟", d:"儿科 / 内分泌科", cat:"other" },
+  { s:"注意力不集中 / 多动 / 学习困难", d:"儿科 / 儿童保健科 / 心理科", cat:"other" },
+  { s:"外伤 / 骨折", d:"小儿外科 / 骨科", cat:"other", urg:true },
+];
+
+const catNames = {
+  cv:'心血管', resp:'呼吸', gi:'消化', neuro:'神经',
+  uro:'泌尿', msk:'骨骼肌肉', endo:'内分泌', other:'皮肤五官'
+};
+
+function doSearch(val) {
+  const box = document.getElementById('searchResults');
+  const q = val.trim();
+  if (!q) { box.style.display = 'none'; return; }
+  const matched = data.filter(item => item.s.includes(q) || item.d.includes(q));
+  if (!matched.length) {
+    box.innerHTML = '<div class="no-result">没有找到相关症状，建议就诊急诊科或内科进一步检查</div>';
+  } else {
+    box.innerHTML = matched.slice(0, 10).map(item => `
+      <div class="sri" onclick="goCat('${item.cat}')">
+        <div class="sri-name">${item.s}</div>
+        <div class="sri-info">
+          <span class="sri-tag${item.urg?' urg':''}">${item.urg ? '⚡ ' : ''}${item.d}</span>
+          <span style="color:#ccc">${catNames[item.cat]}</span>
+        </div>
+      </div>
+    `).join('');
+  }
+  box.style.display = 'block';
+}
+
+function goCat(id) {
+  document.getElementById('searchInput').value = '';
+  document.getElementById('searchResults').style.display = 'none';
+  showCat(id);
+}
+
+document.addEventListener('click', e => {
+  if (!e.target.closest('.search-wrap') && !e.target.closest('.search-results')) {
+    document.getElementById('searchResults').style.display = 'none';
+  }
+});
+</script>
+<div style="text-align:center;padding:24px 16px;font-size:12px;color:#999;line-height:1.8;">
+  <a href="https://beian.miit.gov.cn/" target="_blank"></a>
+</div>
+</body>
+</html>
